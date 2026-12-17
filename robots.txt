@@ -1,0 +1,6 @@
+# তামাদ্দুন ডিজাইন — Tamaddun Design
+# Admin/account/cart page JS দিয়ে noindex করা (hash route robots.txt-এ আটকানো যায় না)
+User-agent: *
+Allow: /
+
+Sitemap: https://talhahmaknun24.github.io/tamaddun-design-shop/sitemap.xml
