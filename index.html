@@ -1170,7 +1170,7 @@ let coPass=document.getElementById('co-pass'),coEmail=document.getElementById('c
 if(!user&&coPass&&coPass.value&&!(coEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(coEmail.value.trim()))){
  toast('⚠ Account-এর জন্য ঠিক email দিন — একই email-এর Google দিয়েও পরে ঢুকতে পারবেন');return}
 let trxEl=document.getElementById('co-trxid');
-let o={acct:(user&&user.acct)||'',no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,fileId:pr.githubFileId||'',kind:pr.ggsoma?'ggsoma':'design',ggsomaId:pr.ggsomaId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
+let o={acct:(user&&user.acct)||'',no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,commissionPct:commission(),fileId:pr.githubFileId||'',kind:pr.ggsoma?'ggsoma':'design',ggsomaId:pr.ggsomaId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
 orders.unshift(o);
 let pass=document.getElementById('co-pass');
 if(!user&&pass&&pass.value){let em=(document.getElementById('co-email')||{}).value||'';
@@ -1230,14 +1230,17 @@ function payDoneUI(o){
 let _payChecking=false;
 async function checkPendingOrders(){
  if(_payChecking||!serverUrl()||!buyerToken())return;
- let pend=orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled');
+ let pend=orders.filter(o=>o.serverOrderId&&o.status!='Cancelled');
  if(!pend.length)return;
  _payChecking=true;
  try{for(let o of pend){
    try{let j=await serverCall('/order/status?orderId='+encodeURIComponent(o.serverOrderId),
      {headers:{'Authorization':'Bearer '+buyerToken()}});
     if(j.paymentError&&j.paymentError!=o.paymentError){o.paymentError=j.paymentError;save()}
-    if(j.status=='completed'&&o.status!='Completed'){
+    if(j.status=='cancelled'&&o.status!='Cancelled'){
+     o.status='Cancelled';save();toast('❌ অর্ডার #'+o.no+' বাতিল করা হয়েছে');
+     if(location.hash.startsWith('#/my-account'))route()}
+    else if(j.status=='completed'&&o.status!='Completed'){
      o.status='Completed';o.autoPaid=j.paidVia=='bkash-auto';save();
      toast('✅ অর্ডার #'+o.no+' পেমেন্ট যাচাই হয়েছে — Download খুলেছে!');
      payDoneUI(o);
@@ -1269,7 +1272,7 @@ if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page">${google
 <p style="color:#6b5a22;line-height:1.7;margin-bottom:8px">একই email-এর Google দিয়েও পরে একই account-এ ঢুকতে পারবেন। আপনার তথ্য শুধু অর্ডার প্রক্রিয়াকরণে ব্যবহৃত হবে।</p>
 <button class="mustardbtn" type="submit">Register</button></form></div>
 ${resetPanelHTML('buyer')}</div>`;return}
-if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}</td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status}</span>${o.status=='Completed'&&o.autoPaid?'<br><small>✅ bKash automatic যাচাই</small>':''}</td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`
+if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}</td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status=='Cancelled'?'❌ Cancelled (বাতিল)':o.status}</span>${o.status=='Completed'&&o.autoPaid?'<br><small>✅ bKash automatic যাচাই</small>':''}</td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`
  +orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled').map(o=>`<div class="notice" style="margin-top:16px">⏳ <b>Order #${o.no}</b> — ${o.trxId?'TrxID জমা আছে, টাকা পৌঁছালেই নিজে Completed হবে।':'bKash পেমেন্টের TrxID বসান, টাকা পৌঁছালেই নিজে Completed হবে।'}${o.paymentError=='amount-mismatch'?'<br><b style="color:#a33">⚠ টাকার অঙ্ক মেলেনি — ঠিক '+money(o.total)+' পাঠাতে হবে।</b>':o.paymentError=='trx-used'?'<br><b style="color:#a33">⚠ এই TrxID আগেই ব্যবহার হয়েছে।</b>':''}${trxBoxHTML(o)}</div>`).join('')
  :'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
 else if(sub=='downloads'){acctShell('#/my-account/downloads','<div id="ggdeliveries"></div>'+(orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
@@ -1942,14 +1945,33 @@ if(!adminOn){app.innerHTML=titleBand('Admin')+`<div class="wrap page" style="max
 <button class="bigbtn">Log In</button></form></div>`;return}
 const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(P.filter(p=>p.status=='pending').length?' ('+P.filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
 let inner='';
-if(adminTab=='dash'){let done=orders.filter(o=>o.status=='Completed');
- inner=`<h2>Dashboard</h2><div class="acards">
-<div class="acard"><b>${P.length}</b>Products (${liveP().length} live)</div>
-<div class="acard"><b>${orders.length}</b>Orders</div>
-<div class="acard"><b>${orders.filter(o=>o.status=='Processing').length}</b>পেমেন্ট যাচাই বাকি</div>
-<div class="acard"><b>${money(done.reduce((s,o)=>s+o.total,0))}</b>সম্পন্ন বিক্রি</div>
-<div class="acard"><b>${P.filter(p=>p.status=='pending').length}</b>Seller design approve বাকি</div>
-<div class="acard"><b>${sellers.length}</b>Sellers</div></div>
+if(adminTab=='dash'){
+ let todayStr=new Date().toLocaleDateString('bn-BD');
+ let lDone=orders.filter(o=>o.status=='Completed');
+ let card=(tab,val,label,sub)=>`<div class="acard" style="cursor:pointer" onclick="adminTab='${tab}';vAdmin()"><b>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
+ inner=`<h2>🏠 Dashboard — বিস্তারিত হিসাব</h2>
+ <h3 style="color:#0B0B3D;margin:6px 0 10px">🧾 Order ও বিক্রি <small style="color:#666">(☁ server-এর খাতা থেকে আসছে…)</small></h3>
+ <div class="acards" id="dashorders">
+ ${card('orders',orders.length,'মোট order (এই browser)')}
+ ${card('orders',orders.filter(o=>o.status!='Completed'&&o.status!='Cancelled').length,'⏳ Pending / Processing')}
+ ${card('orders',lDone.length,'✅ Completed')}
+ ${card('orders',orders.filter(o=>o.status=='Cancelled').length,'❌ Cancelled (বাতিল)')}
+ ${card('orders',orders.filter(o=>o.date==todayStr).length,'📅 আজকের order')}
+ ${card('orders',money(lDone.reduce((s,o)=>s+o.total,0)),'💰 মোট বিক্রি (Completed)','বাতিল order ধরা হয়নি')}
+ </div>
+ <h3 style="color:#0B0B3D;margin:6px 0 10px">💎 ডিজিটাল সার্ভিস (GGSoma)</h3>
+ <div class="acards" id="dashgg">${card('settings','—','হিসাব আসছে…','Server Admin Key লাগবে')}</div>
+ <h3 style="color:#0B0B3D;margin:6px 0 10px">📈 লাভের হিসাব</h3>
+ <div id="dashprofit"><div class="acards">${card('settings','—','লাভের হিসাব আসছে…','Server Admin Key লাগবে')}</div></div>
+ <h3 style="color:#0B0B3D;margin:6px 0 10px">🖼 Design, Seller ও Review</h3>
+ <div class="acards">
+ ${card('products',liveP().length,'Design live','মোট '+P.length+'টা')}
+ ${card('products',P.length-liveP().length,'Design hidden / বন্ধ')}
+ ${card('sellers',sellers.length,'মোট Seller')}
+ ${card('sellers',P.filter(p=>p.status=='pending').length,'⏳ Seller design approve বাকি')}
+ ${card('sellers',sellers.flatMap(x=>(x.payouts||[])).filter(r=>r.status=='Requested').length,'💸 Payout request বাকি')}
+ <div class="acard" style="cursor:pointer" onclick="adminTab='reviews';vAdmin()"><b id="dashrev">—</b>⭐ মোট review<br><small style="color:#666" id="dashrevavg">গড় star আসছে…</small></div>
+ </div>
 <div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;vAdmin()">➕ নতুন ডিজাইন যোগ করুন</button>
 <button class="abtn gold" onclick="document.getElementById('bulkimg').click()">🖼 একসাথে অনেক ছবি Upload</button>
 <input type="file" id="bulkimg" accept="image/*" multiple hidden onchange="bulkImages(this.files)">
@@ -1959,6 +1981,35 @@ if(adminTab=='dash'){let done=orders.filter(o=>o.status=='Completed');
 <table class="atable"><tr><th>সাম্প্রতিক অর্ডার</th><th>গ্রাহক</th><th>Total</th><th>Status</th><th></th></tr>
 ${orders.slice(0,6).map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small></td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${money(o.total)}</td><td>${statusPill(o.status)}</td>
 <td><button class="abtn" onclick="adminTab='orders';vAdmin()">দেখুন</button></td></tr>`).join('')||'<tr><td colspan="5">এখনো অর্ডার নেই</td></tr>'}</table>`}
+async function loadDashStats(){
+ let ob=document.getElementById('dashorders'),gb=document.getElementById('dashgg');if(!ob)return;
+ let card=(tab,val,label,sub,red)=>`<div class="acard" style="cursor:pointer${red?';border:2px solid #d33;background:#fff2f2':''}" onclick="adminTab='${tab}';vAdmin()"><b${red?' style="color:#c00"':''}>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
+ if(!adminKey()){if(gb)gb.innerHTML=card('settings','—','ডিজিটাল সার্ভিস হিসাব','Settings-এ Server Admin Key বসালে আসবে');return}
+ try{let j=await serverCall('/admin/dashboard-stats',{headers:{'X-Admin-Key':adminKey()}});
+  let o=j.orders,g=j.ggsoma;
+  ob.innerHTML=card('orders',o.total,'মোট order (☁ server)')
+   +card('orders',o.pending,'⏳ Pending / Processing')
+   +card('orders',o.completed,'✅ Completed')
+   +card('orders',o.cancelled,'❌ Cancelled (বাতিল)')
+   +card('orders',o.today,'📅 আজকের order')
+   +card('orders',money(o.salesTotal),'💰 মোট বিক্রি (Completed)','আজকের বিক্রি '+money(o.salesToday)+' · বাতিল ধরা হয়নি');
+  if(gb)gb.innerHTML=card('settings',g.products==null?'—':g.products,'ডিজিটাল product',g.configured?'':'GGSoma key বসানো হয়নি')
+   +card('settings',g.deliveryPending,'⏳ Delivery pending',g.deliveryPending?'Settings → Pending Delivery → Retry':'',g.deliveryPending>0)
+   +card('settings',g.deliveryDone,'✅ Delivery হয়ে গেছে','বাতিল delivery '+g.deliveryCancelled+'টা')
+   +card('settings',g.balance==null?'—':'$'+(+g.balance).toFixed(2),'💰 GGSoma balance',g.balance==null?'balance জানা যায়নি':g.balance<5?'⚠ Balance কম — bot-এ টাকা ভরুন':'',g.balance!=null&&g.balance<5);
+  let pb=document.getElementById('dashprofit');
+  if(pb&&j.profit){let row=(label,b)=>`<tr><td><b>${label}</b>${b.estimated?'<br><small style="color:#a60">আনুমানিক খরচ '+b.estimated+'টা</small>':''}</td>
+   <td>বিক্রি ${money(b.digitalSales)}<br><small>খরচ $${(+b.digitalCostUsd).toFixed(2)} ≈ ${money(b.digitalCostBdt)}</small><br><b>লাভ ${money(b.digitalProfit)}${b.digitalProfitPct==null?'':' ('+b.digitalProfitPct+'%)'}</b></td>
+   <td>নিজের ${money(b.ownDesignSales)}<br><small>পুরোটাই আয়</small></td>
+   <td>বিক্রি ${money(b.sellerDesignSales)}<br><small>seller-কে ${money(b.sellerDue)}</small><br><b>commission ${money(b.commissionProfit)}</b></td>
+   <td>আয় ${money(b.income)}<br><small>খরচ ${money(b.cost)}</small><br><b style="font-size:18px;color:${b.net>=0?'#0B6B2F':'#c00'}">নিট লাভ ${money(b.net)}</b></td></tr>`;
+   pb.innerHTML='<table class="atable"><tr><th>সময়</th><th>💎 ডিজিটাল সার্ভিস</th><th>🖼 নিজের design</th><th>🧑‍🎨 Seller design</th><th>সব মিলিয়ে</th></tr>'
+    +row('আজ',j.profit.today)+row('এই মাস',j.profit.month)+row('মোট',j.profit.all)+'</table>'
+    +'<p style="color:#666;line-height:1.7;margin-top:8px">হিসাবের নিয়ম: শুধু <b>Completed</b> order ধরা হয়; ডিজিটাল সার্ভিসের লাভ <b>delivery সফল হলেই</b> ধরা হয় — pending/cancelled কখনো নয়। ডিজিটাল খরচ = GGSoma-তে কাটা ডলার × order-এর সময়ের rate। Seller design-এ seller-এর অংশ খরচ, বাকিটা shop commission। নিজের design-এর পুরো টাকাই আয়।</p>'}
+  let rv=document.getElementById('dashrev'),ra=document.getElementById('dashrevavg');
+  if(rv)rv.textContent=j.reviews.total;
+  if(ra)ra.textContent=j.reviews.avg==null?'এখনো review নেই':'গড় ★ '+j.reviews.avg;
+ }catch(e){if(gb)gb.innerHTML=card('settings','—','হিসাব আসেনি',esc(e.message))}}
 if(adminTab=='products'){let list=P.filter(p=>!adminQ||p.name.includes(adminQ)||p.cat.includes(adminQ));
  inner=`<h2>Products (${P.length})</h2>
 <div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;vAdmin()">➕ Add New</button>
@@ -2023,7 +2074,7 @@ if(adminTab=='orders')inner=`<h2>Orders (${orders.length})</h2>
 ${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}${o.autoPaid?'<br><small>✅ automatic</small>':''}</td>
 <td>${esc(o.name)}<br><small>${esc(o.phone)}</small>${o.addr?`<br><small>${esc(o.addr)}</small>`:''}${o.note?`<br><small>📝 ${esc(o.note)}</small>`:''}</td>
 <td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td><b>${money(o.total)}</b></td>
-<td><select class="ostatus" onchange="orderStatus(${o.no},this.value)">${['Processing','On hold','Completed','Cancelled'].map(s=>`<option ${o.status==s?'selected':''}>${s}</option>`).join('')}</select></td>
+<td><select class="ostatus" style="min-height:44px;font-size:15px" onchange="orderStatus(${o.no},this.value)">${[['Processing','⏳ Processing (চলছে)'],['On hold','⏸ On hold (অপেক্ষা)'],['Completed','✅ Completed (সম্পন্ন)'],['Cancelled','❌ Cancelled (বাতিল)']].map(x=>`<option value="${x[0]}" ${o.status==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>${o.status!='Cancelled'?`<button type="button" class="abtn red" style="display:block;width:100%;margin-top:8px;padding:12px;font-size:15px" onclick="cancelOrder(${o.no})">❌ Order বাতিল করুন</button>`:'<div style="margin-top:8px;font-weight:700;color:#a33">❌ বাতিল করা হয়েছে</div>'}</td>
 <td style="white-space:nowrap"><a class="abtn green" style="display:inline-block" target="_blank" href="https://wa.me/${o.phone.replace(/[^0-9]/g,'').replace(/^0/,'880')}?text=${encodeURIComponent('আসসালামু আলাইকুম, আপনার অর্ডার #'+o.no+' সম্পর্কে')}">💬 WhatsApp</a>
 <button class="abtn red" onclick="delOrder(${o.no})">🗑</button></td></tr>`).join('')||'<tr><td colspan="6">অর্ডার নেই</td></tr>'}</table><div class="apanel" style="margin-top:22px"><h3>☁ Server Order (buyer-দের আসল order)</h3><p style="color:#666;line-height:1.7">Buyer অন্য ফোন থেকে order করলে এখানে দেখা যাবে। bKash automatic যাচাই হলে status নিজে <b>completed</b> হবে; দরকার হলে হাতেও Completed/বন্ধ করা যাবে।</p><button type="button" class="abtn green" onclick="loadServerOrders()">☁ Server Order দেখুন</button><div id="serverorders" style="margin-top:12px"></div></div>`;
 if(adminTab=='users')inner=`<h2>Users</h2><table class="atable"><tr><th>Name</th><th>মোবাইল</th><th>Role</th></tr>
@@ -2089,7 +2140,7 @@ app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</
 ${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null}vAdmin();return false">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
 <div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${inner}</div></div>`;
-bindDrops();checkServerStatus();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
+bindDrops();checkServerStatus();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
 function fileInfoHTML(p){
  let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
@@ -2161,9 +2212,11 @@ async function loadServerOrders(){
   <td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td><b>${money(o.total)}</b></td>
   <td>${o.trxId?esc(o.trxId):'<small>দেওয়া হয়নি</small>'}${o.paymentError?'<br><small style="color:#a33">'+(o.paymentError=='amount-mismatch'?'⚠ অঙ্ক মেলেনি':'⚠ TrxID ব্যবহৃত')+'</small>':''}</td>
   <td><span class="pill ${o.status=='completed'?'done':o.status=='cancelled'?'cancel':'proc'}">${o.status}</span>${o.paidVia=='bkash-auto'?'<br><small>✅ bKash automatic</small>':o.paidVia?'<br><small>'+esc(o.paidVia)+'</small>':''}</td>
-  <td style="white-space:nowrap">${o.status!='completed'?`<button class="abtn green" onclick="serverOrderStatus('${o.orderId}','completed')">✓ Completed</button> `:''}${o.status!='cancelled'?`<button class="abtn red" onclick="serverOrderStatus('${o.orderId}','cancelled')">বন্ধ</button>`:''}</td></tr>`).join('')}</table>`
+  <td style="white-space:nowrap">${o.status!='completed'?`<button class="abtn green" onclick="serverOrderStatus('${o.orderId}','completed')">✓ Completed</button> `:''}${o.status!='cancelled'?`<button class="abtn red" style="padding:12px;font-size:15px" onclick="cancelServerOrder('${o.orderId}')">❌ Order বাতিল করুন</button>`:'<b style="color:#a33">❌ বাতিল</b>'}</td></tr>`).join('')}</table>`
   :'<p>Server-এ এখনো কোনো order নেই।</p>'}
  catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
+function cancelOrder(no){if(confirm('Order #'+no+' বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে, ডিজিটাল সার্ভিস pending থাকলে সেটাও বাতিল হবে — আর টাকা কাটবে না।'))orderStatus(no,'Cancelled')}
+function cancelServerOrder(orderId){if(confirm('এই order বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে, ডিজিটাল সার্ভিস pending থাকলে সেটাও বাতিল হবে — আর টাকা কাটবে না।'))serverOrderStatus(orderId,'cancelled')}
 async function serverOrderStatus(orderId,status){
  if(needAdminKey())return;
  try{await serverCall('/admin/order-status',{method:'POST',
@@ -2173,6 +2226,7 @@ async function serverOrderStatus(orderId,status){
   loadServerOrders()}
  catch(e){toast('⚠ '+e.message)}}
 async function orderStatus(no,st){let o=orders.find(x=>x.no==no);if(!o)return;
+ if(st=='Cancelled'&&o.status!='Cancelled'&&!confirm('Order #'+no+' বাতিল করবেন? ক্রেতার download অনুমতি বন্ধ হবে, pending ডিজিটাল সার্ভিসও বাতিল হবে।')){vAdmin();return}
  let was=o.status;o.status=st;save();vAdmin();
  if(o.serverOrderId&&adminKey())serverCall('/admin/order-status',{method:'POST',
   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
@@ -2833,8 +2887,8 @@ async function loadGgPending(){
   let list=j.deliveries||[];
   ggAdminBox(list.length?'<table class="atable"><tr><th>Order</th><th>সার্ভিস</th><th>ক্রেতা</th><th>অবস্থা</th><th>কাজ</th></tr>'
    +list.map(d=>`<tr><td><small>${esc(d.orderId)}</small></td><td><b>${esc(d.name)}</b> × ${d.qty}<br><small>${money(d.priceBdt||0)}</small></td>
-   <td>${esc(d.phone||'')}</td><td>${d.status=='delivered'?'✅ Delivered':d.status=='placed'?'⏳ GGSoma-তে order হয়েছে':'⚠ Pending'}${d.error?'<br><small style="color:#a33">'+esc(d.error)+'</small>':''}</td>
-   <td>${d.status=='delivered'?'':`<button type="button" class="abtn green" onclick="retryGg('${esc(d.orderId)}',${d.idx})">↻ Retry</button>`}</td></tr>`).join('')+'</table>'
+   <td>${esc(d.phone||'')}</td><td>${d.status=='delivered'?'✅ Delivered':d.status=='cancelled'?'❌ বাতিল':d.status=='placed'?'⏳ GGSoma-তে order হয়েছে':'⚠ Pending'}${d.error?'<br><small style="color:#a33">'+esc(d.error)+'</small>':''}</td>
+   <td>${(d.status=='delivered'||d.status=='cancelled')?'':`<button type="button" class="abtn green" onclick="retryGg('${esc(d.orderId)}',${d.idx})">↻ Retry</button>`}</td></tr>`).join('')+'</table>'
    :'<p>এখনো কোনো ডিজিটাল সার্ভিস delivery নেই।</p>');
  }catch(err){ggAdminBox('<p style="color:#a33">⚠ '+esc(err.message)+'</p>')}}
 async function retryGg(orderId,idx){
