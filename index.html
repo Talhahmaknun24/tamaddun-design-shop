@@ -861,6 +861,14 @@ select.ostatus{padding:8px 10px;border:1.5px solid #c3c4c7;border-radius:6px;fon
 .revform textarea{width:100%;box-sizing:border-box;border:1.5px solid #ddd;border-radius:10px;padding:12px;font-family:inherit;font-size:15px}
 .ggbadge{display:inline-block;background:#0a5c43;color:#fff;font-size:11px;font-weight:800;padding:2px 9px;border-radius:20px;margin:2px 0}
 .ggbadge.out{background:#a33}.gginit{font-size:52px;font-weight:900;color:#fff;text-shadow:0 2px 10px #0006}
+.thumb.ggthumb,.gmain.ggmain{background:linear-gradient(160deg,#ffffff,#eef4fb 55%,#e3edf9);color:#11113D}
+.gglogoimg{width:64%;height:58%;object-fit:contain;filter:drop-shadow(0 6px 14px #11113d26)}
+.gmain .gglogoimg{width:52%;height:52%}
+.ggbrand{margin-top:14px;background:#11113D;color:#fff;padding:5px 16px;border-radius:20px;font-weight:700;font-size:13px;display:inline-block}
+.ggfallback{display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.tthumb img.ggmini,.athumb img.ggmini{object-fit:contain;background:#fff;padding:6px;box-sizing:border-box}
+.ggrules{background:#f7faff;border:1.5px solid #cfdef2;border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;color:#26304a}.ggrules h3{font-family:'Baloo Da 2';color:#11113D;margin:0 0 8px;font-size:19px}.ggrules ul{margin:0 0 0 20px;padding:0}.ggrules li{margin:4px 0}
+.ggadminimg{width:46px;height:46px;object-fit:contain;background:#fff;border:1.5px solid #e3e3ea;border-radius:10px;padding:5px;box-sizing:border-box;flex:none}
 .ggdeliv{background:#f4fbf6;border:1.5px solid #bfe3cd;border-radius:10px;padding:12px 14px;margin:10px 0;line-height:1.8;word-break:break-all}
 .ggdeliv code{background:#fff;border:1px solid #cfe5d6;border-radius:6px;padding:2px 8px;font-size:15px}
 button.buy:disabled,button.cartbtn:disabled,.pbtn:disabled{opacity:.45;cursor:not-allowed}
@@ -963,8 +971,33 @@ const prod=id=>P.find(p=>p.id==id)||GG.find(p=>p.id==id);
 const grad=p=>{let c=PAL[Math.abs(+p.id||0)%PAL.length];return `background:linear-gradient(155deg,${c[1]},${c[0]})`};
 const short=n=>n.replace(' ডিজাইন','').replace(' নমুনা','');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-function thumbHTML(p){return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${p.id}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)} — ${esc(p.cat)} ডিজাইন${kwList(p).length?', '+esc(kwList(p).slice(0,2).join(', ')):''}" loading="lazy">`:p.ggsoma?`<span class="star">💎</span><div class="inner"><div class="gginit">${esc((p.name||'G').trim().charAt(0).toUpperCase())}</div><small>ডিজিটাল সার্ভিস ✦</small></div>`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`}
-function miniThumb(p,cls){return `<div class="${cls}" style="${p.img?'':grad(p)}">${p.img?`<img src="${p.img}" alt="">`:'✦'}</div>`}
+
+function ggDurText(d){if(!d||d>3650)return'';if(d>=700)return 'প্রায় '+Math.round(d/365)+' বছর ('+d+' দিন)';if(d>=60)return 'প্রায় '+Math.round(d/30)+' মাস ('+d+' দিন)';return d+' দিন'}
+function ggRulesHTML(p){
+ let t=String(p.deliveryType||'').toUpperCase(),nm=(p.name||'').toLowerCase(),how;
+ if(/INVITE/.test(t)||/invite/.test(nm))how='আপনার দেওয়া <b>email-এ invite</b> যাবে — email খুলে invite accept করলেই আপনার নিজের account-এ সার্ভিস চালু হবে। Order-এর সময় email ঠিক করে দেবেন।';
+ else if(/LINK/.test(t))how='পেমেন্টের পর <b>My Account → Downloads</b>-এ <b>activation link</b> পাবেন — link-এ click করে নিজের account-এ login করে সার্ভিস চালু করবেন। Link কারো সঙ্গে share করবেন না, একবার ব্যবহারের পর আর কাজ নাও করতে পারে।';
+ else if(/COUPON|CODE|CDK|KEY/.test(t))how='পেমেন্টের পর <b>My Account → Downloads</b>-এ <b>code/CDK</b> পাবেন — ওই সার্ভিসের website/app-এ login করে redeem/activate জায়গায় code-টা বসালেই চালু হবে। Code কারো সঙ্গে share করবেন না।';
+ else if(/ACCOUNT/.test(t))how='পেমেন্টের পর <b>My Account → Downloads</b>-এ <b>account-এর email ও password</b> পাবেন — ওটা দিয়ে login করে ব্যবহার করবেন। <b>Password বদলাবেন না, account কারো সঙ্গে share করবেন না</b> — বদলালে বা share করলে warranty বাতিল হতে পারে।';
+ else how='পেমেন্টের পর <b>My Account → Downloads</b>-এ delivery (account/code/link যেটা এই product-এর জন্য প্রযোজ্য) পাবেন — ওখানকার নির্দেশ মতো চালু করে নেবেন।';
+ let dur=ggDurText(p.durationDays);
+ let war=p.warrantyDays?'<b>Warranty: '+p.warrantyDays+' দিন</b> — এই সময়ের মধ্যে সার্ভিস কাজ না করলে WhatsApp-এ জানালে replacement/সমাধান দেওয়া হবে।':'<b>Warranty সীমিত/নেই</b> — delivery-র সময় সার্ভিস চালু থাকা নিশ্চিত করা হবে, এরপরের সমস্যায় WhatsApp-এ জানালে সমাধানের চেষ্টা করা হবে, তবে replacement-এর নিশ্চয়তা নেই।';
+ return `<div class="ggrules"><h3>📋 নিয়ম ও Delivery system</h3><ul>
+ <li><b>কীভাবে পাবেন:</b> ${how}</li>
+ <li><b>কতক্ষণে:</b> bKash পেমেন্ট যাচাই হলেই delivery <b>automatic</b>, সাধারণত সঙ্গে সঙ্গে। দেরি হলে My Account-এ "⏳ Delivery প্রস্তুত হচ্ছে" দেখাবে — তখন WhatsApp-এ জানাবেন।</li>
+ ${dur?`<li><b>মেয়াদ:</b> ${dur}। মেয়াদ শেষ হলে আবার কিনতে হবে।</li>`:''}
+ <li>${war}</li>
+ <li>একটি account/সার্ভিস <b>একজনই</b> ব্যবহার করবেন। ভুল email/তথ্য দিলে delivery ভুল জায়গায় গেলে তার দায় ক্রেতার।</li>
+ <li>Digital product delivery হয়ে গেলে <b>refund হয় না</b>। Delivery না হলে refund বা replacement দেওয়া হবে।</li>
+ <li>যেকোনো সমস্যায় WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></li>
+ </ul></div>`}
+const ggCartNote=()=>cart.some(i=>{let p=prod(i.id);return p&&p.ggsoma})?'<div class="notice" style="margin:12px 0">💎 <b>ডিজিটাল সার্ভিস Delivery:</b> bKash পেমেন্ট যাচাই হলেই account/code/link <b>My Account → Downloads</b>-এ automatic পাবেন।</div>':'';
+
+const ggInit=p=>esc((p.name||'G').trim().charAt(0).toUpperCase());
+const ggErr=`onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='flex'"`;
+function ggLogoInner(p,big){return p.img?`<img class="gglogoimg" src="${esc(p.img)}" alt="${esc(p.name)} logo" loading="lazy" ${ggErr}><div class="ggfallback"><div class="gginit" style="color:#11113D;text-shadow:none">${ggInit(p)}</div></div>`:`<div class="ggfallback" style="display:flex"><div class="gginit" style="color:#11113D;text-shadow:none">${ggInit(p)}</div></div>`}
+function thumbHTML(p){if(p.ggsoma)return `<div class="thumb ggthumb" onclick="go('#/product/${p.id}')">${ggLogoInner(p)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div><button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`;return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${p.id}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)} — ${esc(p.cat)} ডিজাইন${kwList(p).length?', '+esc(kwList(p).slice(0,2).join(', ')):''}" loading="lazy">`:p.ggsoma?`<span class="star">💎</span><div class="inner"><div class="gginit">${esc((p.name||'G').trim().charAt(0).toUpperCase())}</div><small>ডিজিটাল সার্ভিস ✦</small></div>`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`}
+function miniThumb(p,cls){if(p&&p.ggsoma)return `<div class="${cls}" style="background:#fff">${p.img?`<img class="ggmini" src="${esc(p.img)}" alt="${esc(p.name)} logo" loading="lazy" ${ggErr}><span class="ggfallback" style="color:#11113D;font-weight:900">${ggInit(p)}</span>`:`<span style="color:#11113D;font-weight:900">${ggInit(p)}</span>`}</div>`;return `<div class="${cls}" style="${p.img?'':grad(p)}">${p.img?`<img src="${p.img}" alt="">`:'✦'}</div>`}
 const liveP=()=>P.filter(p=>p.active!==false&&(!p.status||p.status=='approved')&&(!p.sellerPhone||!(sellerByPhone(p.sellerPhone)||{}).blocked));
 function starsHTML(p){if(!p.rating)return'';let r=Math.round(p.rating);return `<div class="stars" title="Rated ${p.rating}.00 out of 5">${'★'.repeat(r)}<span class="off">${'★'.repeat(5-r)}</span></div>`}
 function card(p){return `<article class="card">${thumbHTML(p)}<div class="cbody"><h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
@@ -1062,12 +1095,13 @@ let hues=[0,40,90,160];
 app.innerHTML=`<div class="pnarrow">
 <div class="crumb"><a href="#/">Home</a> / <a href="#/shop?cat=${encodeURIComponent(p.cat)}">${p.cat}</a> / ${p.name}</div>
 <div class="pwrap">
-<div><div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${p.id})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>
+<div>${p.ggsoma?`<div class="gmain ggmain"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%">${ggLogoInner(p,true)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div></div></div>`:`<div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${p.id})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>`}
 ${p.img?'':`<div class="gthumbs">${hues.map((h,i)=>`<button class="${i==gsel?'on':''}" style="${grad(p)};filter:hue-rotate(${h}deg)" onclick="gsel=${i};vProduct(${p.id})">✦</button>`).join('')}</div>`}</div>
 <div class="pinfo"><h1>${esc(p.name)}</h1>${revSummaryHTML(p.id)}
 <div class="price">${money(p.price)}</div><div class="goldrule"></div>
 <p style="line-height:1.85;color:#444">${esc(p.desc||(p.ggsoma?'ডিজিটাল সার্ভিস — পেমেন্ট যাচাই হলেই account/code/link automatic আপনার My Account-এ পৌঁছে যাবে।':'প্রিন্ট-রেডি, সম্পূর্ণ editable ডিজাইন টেমপ্লেট। লেখা, রং ও লেআউট সহজে বদলে সরাসরি প্রেসে পাঠানো যাবে।'))}</p>
 ${p.ggsoma?`<div class="notice" style="margin-top:14px">💎 <b>Delivery automatic</b> — bKash পেমেন্ট যাচাই হলেই account/code/link <b>My Account → Downloads</b>-এ পাবেন। ${p.durationDays?'মেয়াদ: <b>'+p.durationDays+' দিন</b> · ':''}${p.warrantyDays?'Warranty: <b>'+p.warrantyDays+' দিন</b> · ':''}${p.stock===0?'<b style="color:#a33">এখন stock শেষ।</b>':p.stock!=null?'Stock: <b>'+p.stock+'</b>':''}<br>সমস্যা হলে WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></div>`:''}
+${p.ggsoma?ggRulesHTML(p):''}
 <div style="margin-top:18px"><span class="qty"><button onclick="qtyCh(-1)">−</button><input id="qty" value="1"><button onclick="qtyCh(1)">+</button></span></div>
 <button class="pbtn add" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="addCartFx(event,${p.id},this,+document.getElementById('qty').value)">Add to cart</button>
 <button class="pbtn now" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="buyNow(event,${p.id},+document.getElementById('qty').value)">${p.ggsoma&&p.stock===0?'Stock শেষ':'Buy Now'}</button>
@@ -1077,7 +1111,7 @@ ${p.ggsoma?`<div class="notice" style="margin-top:14px">💎 <b>Delivery automat
 <button class="${tab=='desc'?'on':''}" onclick="tab='desc';vProduct(${p.id})">Description</button>
 <button id="revtabbtn" class="${tab=='rev'?'on':''}" onclick="tab='rev';vProduct(${p.id})">Reviews (${revCache[p.id]?revCache[p.id].count:0})</button></div>
 <div class="tabpane">${tab=='desc'
-?p.ggsoma?`<p>${esc(p.desc||p.name)}</p><ul style="margin:14px 0 0 20px;line-height:2"><li>পেমেন্ট যাচাই হলেই delivery automatic — My Account → Downloads-এ account/code/link পাবেন</li><li>কোনো সমস্যা হলে WhatsApp-এ জানান, সমাধান/বদলি দেওয়ার চেষ্টা করা হবে</li><li>Account-এর তথ্য কারো সঙ্গে share করবেন না</li></ul>`
+?p.ggsoma?`<p>${esc(p.desc||p.name)}</p>${ggRulesHTML(p)}`
 :`<p>${esc(p.name)} — মসজিদ, মাদরাসা ও ইসলামিক প্রতিষ্ঠানের জন্য তৈরি প্রফেশনাল প্রিন্ট ডিজাইন।</p><ul style="margin:14px 0 0 20px;line-height:2"><li>সম্পূর্ণ Editable — লেখা, রং, ফন্ট বদলানো যায়</li><li>CMYK কালার মোড, Bleed সহ প্রিন্ট-রেডি</li><li>300 DPI হাই-রেজোলিউশন</li></ul>`
 :revPaneHTML(p)}</div></div>
 <div class="rel"><h2>Related products</h2><div class="relgrid">${rel.map(card).join('')}</div></div>
@@ -1098,7 +1132,7 @@ ${cart.map(i=>{let p=prod(i.id);return `<tr><td><button class="remove" onclick="
 <td>${money(p.price)}</td>
 <td><span class="qty"><button onclick="chQty(${p.id},-1)">−</button><input value="${i.qty}" readonly><button onclick="chQty(${p.id},1)">+</button></span></td>
 <td><b>${money(p.price*i.qty)}</b></td></tr>`}).join('')}</table>
-<div class="totals"><h3 style="font-family:'Baloo Da 2';color:#11113D;margin-bottom:8px">Cart totals</h3>
+${ggCartNote()}<div class="totals"><h3 style="font-family:'Baloo Da 2';color:#11113D;margin-bottom:8px">Cart totals</h3>
 <div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div>
 <div class="row"><span>Total</span><b>${money(cartTotal())}</b></div>
 <button class="bigbtn" onclick="go('#/checkout')">Proceed to checkout</button></div></div>`}
@@ -1117,7 +1151,7 @@ ${user?'':`<div class="field"><label>Email (account-এর জন্য — এ�
 <div class="field"><label>Account password (automatic পেমেন্ট যাচাই + Download-এর জন্য)</label><input id="co-pass" type="password" placeholder="নতুন হলে পাসওয়ার্ড দিন — account খুলে যাবে"></div>`}
 <h3>Additional information</h3>
 <div class="field"><label>Order notes (optional)</label><textarea id="co-note" rows="3"></textarea></div></div>
-<div class="orderbox"><h3>Your order</h3>
+<div class="orderbox"><h3>Your order</h3>${ggCartNote()}
 <table class="cart"><tr><th>Product</th><th>Subtotal</th></tr>
 ${cart.map(i=>`<tr><td>${prod(i.id).name} <b>× ${i.qty}</b></td><td>${money(prod(i.id).price*i.qty)}</td></tr>`).join('')}
 <tr><td>Subtotal</td><td>${money(cartTotal())}</td></tr>
@@ -2679,7 +2713,7 @@ function renderDrawer(){let d=$('#drawer');if(!d)return;
  <div style="flex:1"><b>${esc(p.name)}</b><br><span>${money(p.price)} × ${i.qty}</span></div>
  <button class="remove" title="সরান" onclick="rmCart(${p.id});renderDrawer()">×</button></div>`}).join('')
  :'<p style="text-align:center;padding:44px 10px;font-weight:700;color:#0B0B3D">Your cart is currently empty!</p>'}</div>
- <div class="foot2"><div class="row"><span>Subtotal</span><span>${money(cartTotal())}</span></div>
+ ${ggCartNote()}<div class="foot2"><div class="row"><span>Subtotal</span><span>${money(cartTotal())}</span></div>
  <button class="bigbtn" onclick="closeDrawer();go('#/checkout')">Proceed to checkout</button>
  <button class="bigbtn navy" onclick="closeDrawer();go('#/cart')">View cart</button></div>`}
 function openDrawer(){renderDrawer();$('#drawer').classList.add('on');$('#overlay').classList.add('on');document.body.style.overflow='hidden'}
@@ -2714,7 +2748,7 @@ async function loadGgsoma(){
   let used=new Set(P.map(p=>p.id));
   GG=j.products.map(p=>({id:ggLocalId(p.ggsomaId,used),ggsoma:true,ggsomaId:p.ggsomaId,
    name:p.name,price:p.price,cat:'ডিজিটাল সার্ভিস',ggCat:p.category||'',desc:p.desc||'',
-   img:p.img||'',stock:p.stock,durationDays:p.durationDays,warrantyDays:p.warrantyDays,rating:0}));
+   img:p.img||'',stock:p.stock,deliveryType:p.deliveryType||'',provider:p.provider||p.category||'',durationDays:p.durationDays,warrantyDays:p.warrantyDays,rating:0}));
   try{localStorage.td_ggsoma=JSON.stringify(GG)}catch(e){}
   let menu=document.getElementById('menu');if(menu)menu.innerHTML=menuHTML(location.hash||'#/');
   let h=location.hash||'#/';
@@ -2763,7 +2797,7 @@ function renderGgProducts(q){
   +'<p style="color:#666;line-height:1.7">দাম বদলে <b>Save</b> চাপুন — সঙ্গে সঙ্গে shop-এ নতুন দাম দেখাবে। <b>আগের দাম</b> চাপলে rate/margin অনুযায়ী দাম ফিরবে। <b>লুকান</b> দিলে product shop-এ দেখাবে না।</p>'
   +'<input placeholder="🔎 Product খুঁজুন…" value="'+esc(q)+'" oninput="renderGgProducts(this.value)" style="width:100%;padding:11px 13px;border:1.5px solid #c3c4c7;border-radius:8px;font-family:inherit;font-size:15px;margin-bottom:10px">'
   +(rows.length?rows.map(({p,i})=>`<div style="border:1.5px solid #e3e3ea;border-radius:10px;padding:10px 12px;margin-bottom:8px;${p.hidden?'opacity:.55':''}">
-    <b>${esc(p.name)}</b> ${p.hidden?'<span style="color:#a33">· লুকানো</span>':''}<br>
+    <div style="display:flex;gap:10px;align-items:center">${p.img?`<img class="ggadminimg" src="${esc(p.img)}" alt="${esc(p.name)} logo" loading="lazy" onerror="this.style.display='none'">`:''}<b>${esc(p.name)}</b> ${p.hidden?'<span style="color:#a33">· লুকানো</span>':''}</div>
     <small style="color:#666">খরচ $${(+p.usd).toFixed(2)} · হিসাবের দাম ${money(p.computedBdt)}${p.overrideBdt?' · <b>আলাদা দাম বসানো</b>':''}${p.stock===0?' · stock শেষ':p.stock!=null?' · stock '+p.stock:''}</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
      <input id="ggprice-${i}" type="number" min="1" value="${p.priceBdt}" style="width:120px;padding:10px;border:1.5px solid #c3c4c7;border-radius:8px;font-family:inherit;font-size:15px">
