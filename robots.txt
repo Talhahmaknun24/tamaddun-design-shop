@@ -3,4 +3,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://talhahmaknun24.github.io/tamaddun-design-shop/sitemap.xml
+Sitemap: https://tamaddun.cv/sitemap.xml
