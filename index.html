@@ -872,6 +872,17 @@ select.ostatus{padding:8px 10px;border:1.5px solid #c3c4c7;border-radius:6px;fon
 .ggdeliv{background:#f4fbf6;border:1.5px solid #bfe3cd;border-radius:10px;padding:12px 14px;margin:10px 0;line-height:1.8;word-break:break-all}
 .ggdeliv code{background:#fff;border:1px solid #cfe5d6;border-radius:6px;padding:2px 8px;font-size:15px}
 button.buy:disabled,button.cartbtn:disabled,.pbtn:disabled{opacity:.45;cursor:not-allowed}
+.backbtn{display:inline-flex;align-items:center;gap:6px;background:#11113D;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:15px;cursor:pointer;margin:14px 0;box-shadow:0 4px 14px #11113d33}
+.backbtn:active{transform:scale(.97)}
+.tabbadge{background:#d33;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:900;margin-left:4px}
+.pendalert{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#fff3d6,#ffe3a3);border:3px solid #e8a200;border-radius:16px;padding:18px;margin:0 0 18px;cursor:pointer;box-shadow:0 6px 20px #e8a20033}
+.pendalert b{font-size:22px;color:#7a5200}
+.pendcard{background:#fff;border:2px solid #f0d48a;border-radius:16px;padding:16px;margin:0 0 16px;box-shadow:0 4px 16px #0001}
+.pendcard img.pthumb{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#f6f6f0;cursor:zoom-in}
+.pendbtns{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+.pendbtns button{width:100%;padding:16px;font-size:17px;font-weight:900;border-radius:12px;border:0;cursor:pointer;color:#fff}
+.pendbtns .dl{background:#1B9BD8}.pendbtns .ok{background:#128a3e}.pendbtns .no{background:#c0392b}
+@media(min-width:700px){.pendbtns{grid-template-columns:1fr 1fr 1fr}}
 </style></head><body>
 <header>
 <div class="hbar">
@@ -1018,6 +1029,24 @@ function save(){try{localStorage.td_cart=JSON.stringify(cart);localStorage.td_or
 function badge(){$('#ccount').textContent=cart.reduce((s,i)=>s+i.qty,0)}
 function toast(m,ms){let t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('on'),ms||2400)}
 function go(h){if(location.hash===h)route();else location.hash=h}
+/* ===== Back/history: প্রতিটা page/tab URL-এ, Back আগের page-এই ফিরবে, Home-এ নয় ===== */
+let navStack=[location.hash||'#/'],scrollPos={},lastHash=location.hash||'#/',navBack=false;
+function goAdmin(tab,replace){adminTab=tab;let h='#/admin/'+tab;
+ if(replace){history.replaceState(null,'',h);navStack[navStack.length-1]=h;lastHash=h;route()}
+ else go(h)}
+function goBack(fb){if(navStack.length>1)history.back();else go(fb||'#/')}
+function backBtn(fb){return '<button type="button" class="backbtn" onclick="goBack(\''+(fb||'#/')+'\')">← ফিরে যান</button>'}
+async function adminDownloadFile(id){let p=prod(id);if(!p)return;
+ let fid=p.fileId||p.githubFileId;
+ if(!fid){if(p.fileLink||p.drive){window.open(p.fileLink||p.drive,'_blank');return}toast('⚠ এই design-এর ZIP file server-এ নেই');return}
+ if(!adminKey()){toast('⚠ আগে Settings-এ Server Admin Key বসান — তাহলেই file download করে check করা যাবে',6000);goAdmin('settings');return}
+ toast('⬇ File download হচ্ছে…');
+ try{let r=await fetch(serverUrl()+'/admin/download?fileId='+encodeURIComponent(fid),{headers:{'X-Admin-Key':adminKey()}});
+  if(!r.ok){let j=await r.json().catch(()=>({}));throw new Error(j.error||'Download হয়নি')}
+  let blob=await r.blob();let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=p.fileName||'design.zip';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('✓ File download হয়েছে — খুলে check করুন')}
+ catch(e){toast('⚠ Download হয়নি: '+e.message,6000)}}
 function doSearch(){go('#/shop?q='+encodeURIComponent($('#sinput').value.trim()))}
 const CATS=()=>[...new Set(CATEGORIES.filter(Boolean))];
 function addCategory(name){name=String(name||'').trim();if(!name){toast('⚠ Category-র নাম লিখুন');return null}
@@ -1105,7 +1134,7 @@ let p=prod(id);if(!p){app.innerHTML=titleBand('Shop')+'<div class="wrap page"><p
 let rel=liveP().filter(x=>x.cat==p.cat&&x.id!=p.id).slice(0,4);
 if(rel.length<4)rel=rel.concat(liveP().filter(x=>x.id!=p.id&&!rel.includes(x)).slice(0,4-rel.length));
 let hues=[0,40,90,160];
-app.innerHTML=`<div class="pnarrow">
+app.innerHTML=`<div class="pnarrow">${backBtn('#/shop')}
 <div class="crumb"><a href="#/">Home</a> / <a href="#/shop?cat=${encodeURIComponent(p.cat)}">${p.cat}</a> / ${p.name}</div>
 <div class="pwrap">
 <div>${p.ggsoma?`<div class="gmain ggmain"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%">${ggLogoInner(p,true)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div></div></div>`:`<div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${qid(p.id)})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>`}
@@ -1265,7 +1294,7 @@ setInterval(checkPendingOrders,8000);
 function acctShell(cur,inner){
 const items=[['Dashboard','#/my-account'],['Orders','#/my-account/orders'],['Downloads','#/my-account/downloads'],['Addresses','#/my-account/addresses'],['Account details','#/my-account/details'],['🧑‍🎨 Seller','#/become-seller']];
 app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="acct">
-<nav class="acctnav">${items.map(i=>`<a href="${i[1]}" class="${cur==i[1]?'on':''}">${i[0]}</a>`).join('')}<a href="#" onclick="logout();return false">Logout</a></nav>
+${backBtn('#/my-account')}<nav class="acctnav">${items.map(i=>`<a href="${i[1]}" class="${cur==i[1]?'on':''}">${i[0]}</a>`).join('')}<a href="#" onclick="logout();return false">Logout</a></nav>
 <div>${inner}</div></div></div>`}
 function logout(){user=null;localStorage.removeItem('td_buyer_token');save();toast('লগআউট হয়েছে');go('#/my-account');route()}
 function vAccount(sub){
@@ -1791,7 +1820,7 @@ async function loadBuyerOrders(force){
 function migrationBannerHTML(){
  let list=localOnlyProducts();if(!list.length)return'';
  let noFile=list.filter(p=>!(p.fileId||p.githubFileId)&&!p.fileLink&&!p.drive).length;
- if(!adminKey())return `<div class="help" style="border:2px solid #d9a400">⚠ এই browser-এ আগের <b>${list.length}টা local design</b> আছে — এগুলো এখনো server-এ ওঠেনি, history clear করলে হারিয়ে যাবে। <b>Settings-এ Server Admin Key বসালে server-এ তোলা যাবে।</b> <button type="button" class="abtn gold" onclick="adminTab='settings';vAdmin()">⚙ Settings-এ যান</button></div>`;
+ if(!adminKey())return `<div class="help" style="border:2px solid #d9a400">⚠ এই browser-এ আগের <b>${list.length}টা local design</b> আছে — এগুলো এখনো server-এ ওঠেনি, history clear করলে হারিয়ে যাবে। <b>Settings-এ Server Admin Key বসালে server-এ তোলা যাবে।</b> <button type="button" class="abtn gold" onclick="goAdmin('settings')">⚙ Settings-এ যান</button></div>`;
  return `<div class="help" style="border:2px solid #d9a400">⚠ এই browser-এ আগের <b>${list.length}টা local design</b> আছে — server-এ তুললে logout/history clear-এর পরেও সবার কাছে থাকবে।${noFile?`<br><small>${noFile}টার ZIP server-এ নেই — এই browser-এ থাকলে সেটাও তোলা হবে, না থাকলে পরে Edit করে ZIP আবার দিতে হবে।</small>`:''}<br><button type="button" class="abtn green" style="margin-top:10px;padding:13px 18px;font-size:16px" onclick="migrateLocalProducts()">☁ আগের local design server-এ তুলুন (${list.length}টা)</button></div>`}
 async function migrateLocalProducts(){
  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
@@ -2187,13 +2216,16 @@ if(!adminOn){app.innerHTML=titleBand('Admin')+`<div class="wrap page" style="max
 <form onsubmit="adminLogin(event)"><div class="field"><label>Username</label><input id="ad-u" required autocomplete="username"></div>
 <div class="field"><label>Password</label><input id="ad-p" type="password" required autocomplete="current-password"></div>
 <button class="bigbtn">Log In</button></form></div>`;return}
-const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(((ADMIN_P||P).filter(p=>p.status=='pending').length)?' ('+(ADMIN_P||P).filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
+const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(((ADMIN_P||P).filter(p=>p.status=='pending').length)?' <span class="tabbadge">'+(ADMIN_P||P).filter(p=>p.status=='pending').length+'</span>':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
 let inner='';
 if(adminTab=='dash'){
  let todayStr=new Date().toLocaleDateString('bn-BD');
  let lDone=orders.filter(o=>o.status=='Completed');
- let card=(tab,val,label,sub)=>`<div class="acard" style="cursor:pointer" onclick="adminTab='${tab}';vAdmin()"><b>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
- inner=`<h2>🏠 Dashboard — বিস্তারিত হিসাব</h2>
+ let card=(tab,val,label,sub)=>`<div class="acard" style="cursor:pointer" onclick="goAdmin('${tab}')"><b>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
+ let pendN=(ADMIN_P||P).filter(p=>p.status=='pending').length;
+ inner=(pendN?`<div class="pendalert" onclick="goAdmin('sellers')"><span style="font-size:34px">⏳</span><div><b>Seller design approval বাকি: ${pendN}টা</b><br><span style="color:#7a5200;font-weight:700">এখানে চাপলেই approve করার list আসবে →</span></div></div>`
+  :!adminKey()?`<div class="pendalert" onclick="goAdmin('settings')"><span style="font-size:34px">🔑</span><div><b>Server Admin Key বসানো হয়নি</b><br><span style="color:#7a5200;font-weight:700">Key না বসালে seller design approve/file download হবে না — Settings-এ যান →</span></div></div>`:'')
+ +`<h2>🏠 Dashboard — বিস্তারিত হিসাব</h2>
  <h3 style="color:#0B0B3D;margin:6px 0 10px">🧾 Order ও বিক্রি <small style="color:#666">(☁ server-এর খাতা থেকে আসছে…)</small></h3>
  <div class="acards" id="dashorders">
  ${card('orders',orders.length,'মোট order (এই browser)')}
@@ -2214,20 +2246,20 @@ if(adminTab=='dash'){
  ${card('sellers',sellers.length,'মোট Seller')}
  ${card('sellers',(ADMIN_P||P).filter(p=>p.status=='pending').length,'⏳ Seller design approve বাকি')}
  ${card('sellers',ADMIN_PAYOUTS?ADMIN_PAYOUTS.filter(r=>/request|pending/i.test(r.status||'')).length:sellers.flatMap(x=>(x.payouts||[])).filter(r=>r.status=='Requested').length,'💸 Payout request বাকি')}
- <div class="acard" style="cursor:pointer" onclick="adminTab='reviews';vAdmin()"><b id="dashrev">—</b>⭐ মোট review<br><small style="color:#666" id="dashrevavg">গড় star আসছে…</small></div>
+ <div class="acard" style="cursor:pointer" onclick="goAdmin('reviews')"><b id="dashrev">—</b>⭐ মোট review<br><small style="color:#666" id="dashrevavg">গড় star আসছে…</small></div>
  </div>
-<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;vAdmin()">➕ নতুন ডিজাইন যোগ করুন</button>
+<div class="atools"><button class="abtn green" onclick="adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;goAdmin('add')">➕ নতুন ডিজাইন যোগ করুন</button>
 <button class="abtn gold" onclick="document.getElementById('bulkimg').click()">🖼 একসাথে অনেক ছবি Upload</button>
 <input type="file" id="bulkimg" accept="image/*" multiple hidden onchange="bulkImages(this.files)">
-<button class="abtn ghost" onclick="adminTab='orders';vAdmin()">🧾 Orders দেখুন</button>
-<button class="abtn" onclick="adminTab='sellers';vAdmin()">🧑‍🎨 Seller approve করুন</button></div>
+<button class="abtn ghost" onclick="goAdmin('orders')">🧾 Orders দেখুন</button>
+<button class="abtn" onclick="goAdmin('sellers')">🧑‍🎨 Seller approve করুন</button></div>
 <div class="help">💡 <b>সহজ নিয়ম:</b> ১) Add New → <b>থাম্বনেইল ছবি</b> + <b>Main File ZIP</b> upload → দাম বসিয়ে Save। ২) Order এলে পেমেন্ট যাচাই করে status <b>Completed</b> করুন — ক্রেতার Downloads-এ বাটন খুলবে। ৩) মাঝে মাঝে Backup থেকে Export করে রাখুন।</div>
 <table class="atable"><tr><th>সাম্প্রতিক অর্ডার</th><th>গ্রাহক</th><th>Total</th><th>Status</th><th></th></tr>
 ${orders.slice(0,6).map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small></td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${money(o.total)}</td><td>${statusPill(o.status)}</td>
-<td><button class="abtn" onclick="adminTab='orders';vAdmin()">দেখুন</button></td></tr>`).join('')||'<tr><td colspan="5">এখনো অর্ডার নেই</td></tr>'}</table>`}
+<td><button class="abtn" onclick="goAdmin('orders')">দেখুন</button></td></tr>`).join('')||'<tr><td colspan="5">এখনো অর্ডার নেই</td></tr>'}</table>`}
 async function loadDashStats(){
  let ob=document.getElementById('dashorders'),gb=document.getElementById('dashgg');if(!ob)return;
- let card=(tab,val,label,sub,red)=>`<div class="acard" style="cursor:pointer${red?';border:2px solid #d33;background:#fff2f2':''}" onclick="adminTab='${tab}';vAdmin()"><b${red?' style="color:#c00"':''}>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
+ let card=(tab,val,label,sub,red)=>`<div class="acard" style="cursor:pointer${red?';border:2px solid #d33;background:#fff2f2':''}" onclick="goAdmin('${tab}')"><b${red?' style="color:#c00"':''}>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
  if(!adminKey()){if(gb)gb.innerHTML=card('settings','—','ডিজিটাল সার্ভিস হিসাব','Settings-এ Server Admin Key বসালে আসবে');return}
  try{let j=await serverCall('/admin/dashboard-stats',{headers:{'X-Admin-Key':adminKey()}});
   let o=j.orders,g=j.ggsoma;
@@ -2258,7 +2290,7 @@ if(adminTab=='products'){let allAdmin=ADMIN_P?[...ADMIN_P,...demoList(true),...l
  let list=allAdmin.filter(p=>!adminQ||p.name.includes(adminQ)||p.cat.includes(adminQ));
  inner=`<h2>Products (${allAdmin.length})</h2>
 <p style="color:#666;line-height:1.7">☁ Server-এর design সবার কাছে থাকে — logout/history clear হলেও যাবে না। নমুনা (demo) design site-এর ভিতরেই আছে।</p>
-<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;vAdmin()">➕ Add New</button>
+<div class="atools"><button class="abtn green" onclick="adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;goAdmin('add')">➕ Add New</button>
 <button class="abtn gold" onclick="document.getElementById('bulkimg').click()">🖼 একসাথে অনেক ছবি Upload</button>
 <input type="file" id="bulkimg" accept="image/*" multiple hidden onchange="bulkImages(this.files)">
 <button class="abtn ghost" onclick="exportCSV('products')">⬇ CSV Export</button></div>
@@ -2296,7 +2328,7 @@ if(adminTab=='add'){let p=adminEdit?prod(adminEdit):null;
 <div class="afield"><label>বর্ণনা</label><textarea id="f-desc" rows="3" placeholder="ক্রেতা product page-এ এটা দেখবে">${p?esc(p.desc||''):''}</textarea></div>
 ${kwFieldHTML('f',p,p?p.cat:CATS()[0])}
 <button class="abtn green" type="submit" style="width:100%;padding:15px;font-size:17px">💾 Save করুন</button>
-${p?`<button class="abtn ghost" type="button" style="width:100%;padding:12px;margin-top:10px" onclick="adminTab='products';adminEdit=null;vAdmin()">← Products-এ ফিরুন</button>`:''}
+${p?`<button class="abtn ghost" type="button" style="width:100%;padding:12px;margin-top:10px" onclick="adminEdit=null;goAdmin('products')">← Products-এ ফিরুন</button>`:''}
 </div></div>
 <div>
 <div class="apanel"><h3>১. 🖼 থাম্বনেইল ছবি (শুধু Preview)</h3><div class="upnote">এটা শুধু shop-এ <b>দেখানোর ছবি</b> — এটা main file নয়।</div>
@@ -2384,9 +2416,9 @@ if(adminTab=='backup')inner=`<h2>💾 Backup / Restore</h2>
 <hr style="border:0;border-top:1px solid #eee;margin:18px 0">
 <button class="abtn red" onclick="resetData()">↺ সব মুছে আগের নমুনা data ফিরিয়ে আনুন</button></div>`;
 app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</b>
-${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null}vAdmin();return false">${t[1]}</a>`).join('')}
+${tabs.map(t=>`<a href="#/admin/${t[0]}" class="${adminTab==t[0]?'on':''}" onclick="if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null}">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
-<div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${migrationBannerHTML()}${inner}</div></div>`;
+<div class="amain">${adminTab!='dash'?backBtn('#/admin/dash'):''}<div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${migrationBannerHTML()}${inner}</div></div>`;
 bindDrops();checkServerStatus();loadAdminData();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
 function fileInfoHTML(p){
  let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}
@@ -2431,7 +2463,7 @@ async function bulkImages(files){if(!files||!files.length)return;
      oldPrice:0,cat:'মাহফিল',desc:'',keywords:[],img,fileId:'',drive:'',rating:5,status:'approved'})});
    n++}catch(e){fail++}}
  await loadServerData(true);await loadAdminProducts(true);
- adminTab='products';vAdmin();
+ goAdmin('products');
  toast('✓ '+n+'টা ডিজাইন server-এ যোগ হয়েছে — নাম/দাম ঠিক করে নিন'+(fail?' · ওঠেনি '+fail+'টা':''),5000)}
 let draftUploaded=null;
 async function saveProduct(e){e.preventDefault();
@@ -2467,12 +2499,12 @@ async function saveProduct(e){e.preventDefault();
   if(kind=='demo'){DEMO_HIDDEN.add(+old.id);save()}
   draftImg=null;draftFile=null;draftUploaded=null;adminEdit=null;
   await loadServerData(true);await loadAdminProducts(true);
-  adminTab='products';vAdmin();
+  goAdmin('products');
   toast(status=='hidden'?'✓ Server-এ save হয়েছে — এখন লুকানো আছে':
    status=='pending'?'✓ Server-এ save হয়েছে — approve বাকি':
    '✓ Save হয়েছে — server-এ live, সবার কাছে দেখাবে',5000)}
  catch(err){toast('⚠ Server-এ save হয়নি: '+err.message+' — design live হয়নি, আবার Save করুন',7000)}}
-function editProduct(id){adminEdit=id;draftImg=null;draftFile=null;draftUploaded=null;adminTab='add';vAdmin();scrollTo(0,0)}
+function editProduct(id){adminEdit=id;draftImg=null;draftFile=null;draftUploaded=null;goAdmin('add');scrollTo(0,0)}
 async function quickPrice(id,v){let p=prod(id);if(!p)return;let price=+v||0;
  if(prodKind(p)=='server'){
   if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);vAdmin();return}
@@ -2611,7 +2643,7 @@ async function importBackup(file){if(!file)return;
   if(!Array.isArray(d.products))throw 0;
   if(!confirm('Backup-এর '+d.products.length+'টা product দিয়ে এখনকার data বদলে যাবে। ঠিক আছে?'))return;
   LOCAL_P=d.products;P=SERVER_LOADED?P:LOCAL_P;orders=d.orders||[];if(d.settings){S=d.settings;S.serverUrl=cleanServerUrl(S.serverUrl)}if(Array.isArray(d.sellers))sellers=d.sellers;if(Array.isArray(d.categories))CATEGORIES=[...new Set([...d.categories,...LOCAL_P.map(p=>p.cat).filter(Boolean)])];
-  save();applySettings();adminTab='dash';vAdmin();toast('✓ Backup ফিরিয়ে আনা হয়েছে')}
+  save();applySettings();goAdmin('dash');toast('✓ Backup ফিরিয়ে আনা হয়েছে')}
  catch(e){toast('⚠ এই file-টা backup নয়')}}
 function exportCSV(kind){let rows,head;
  if(kind=='products'){head=['Name','Category','Price','Old Price','Rating','Live','File','Download Link','Keywords'];
@@ -2638,7 +2670,7 @@ function sellerPendingPay(ph){let x=sellerByPhone(ph);return ((x&&x.payouts)||[]
 function sellerBalance(ph){return Math.max(0,sellerEarned(ph)-sellerPaid(ph)-sellerPendingPay(ph))}
 let sellerEdit=null,sDraftImg=null,sDraftFile=null;
 function sellerNav(cur){const items=[['🏠 Dashboard','#/seller/dashboard'],['🖼 আমার ডিজাইন','#/seller/designs'],['➕ Upload Design','#/seller/upload'],['🧾 বিক্রি','#/seller/sales'],['💸 Payout','#/seller/payout']];
- return `<nav class="sellernav">${items.map(i=>`<a href="${i[1]}" class="${cur==i[1]?'on':''}">${i[0]}</a>`).join('')}<a href="#" onclick="sellerLogout();return false">Logout</a></nav>`}
+ return backBtn('#/become-seller')+`<nav class="sellernav">${items.map(i=>`<a href="${i[1]}" class="${cur==i[1]?'on':''}">${i[0]}</a>`).join('')}<a href="#" onclick="sellerLogout();return false">Logout</a></nav>`}
 function vSeller(sub){
  let me=meSeller();
  if(!me){app.innerHTML=titleBand('Become a Seller')+`<div class="sellerwrap">
@@ -2854,14 +2886,18 @@ function adminSellersHTML(){
  let h=`<h2>🧑‍🎨 Sellers (${sellers.length})</h2>
  <div class="help">Seller ডিজাইন upload করলে এখানে <b>Approve</b> করলেই shop-এ live হবে। বিক্রিতে seller পায় <b>${100-commission()}%</b>, shop রাখে ${commission()}% (Settings-এ বদলানো যায়)।</div>
  <h3 style="margin:6px 0 12px">⏳ Approve বাকি (${pend.length})</h3>`;
- h+=pend.length?`<table class="atable"><tr><th>ছবি</th><th>ডিজাইন</th><th>Seller</th><th>দাম</th><th>ফাইল</th><th>কাজ</th></tr>
- ${pend.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td>
- <td><b>${esc(p.name)}</b><br><small>${esc(p.cat)}${p.desc?' · '+esc(p.desc):''}</small></td>
- <td>${esc(p.sellerShop||p.sellerName||'')}<br><small>${esc(p.sellerAcct||p.sellerPhone||'')}</small></td>
- <td>${money(p.price)}<br><small>seller পাবে ${money(sellerShare(p.price))}</small></td>
- <td>${p.fileName?'📎 <small>'+esc(p.fileName)+'</small>':(p.fileId||p.githubFileId)?'<small>☁ Server-এ ZIP আছে</small>':p.fileLink?'🔗 <small>Link আছে</small>':'<small style="color:#a33">ফাইল নেই</small>'}</td>
- <td style="white-space:nowrap"><button class="abtn green" onclick="approveProduct(${qid(p.id)})">✓ Approve</button>
- <button class="abtn red" onclick="rejectProduct(${qid(p.id)})">✕ Reject</button></td></tr>`).join('')}</table>`
+ h+=!adminKey()?`<div class="pendalert" onclick="goAdmin('settings')"><span style="font-size:30px">🔑</span><div><b>Server Admin Key বসানো হয়নি</b><br><span style="color:#7a5200;font-weight:700">Key না বসালে seller-এর design এখানে আসবে না, approve-ও হবে না — চাপ দিয়ে Settings-এ বসান →</span></div></div>`:'';
+ h+=pend.length?pend.map(p=>`<div class="pendcard">
+ ${p.img?`<img class="pthumb" src="${p.img}" alt="${esc(p.name)}" onclick="openLB(${qid(p.id)})" title="বড় করে দেখুন">`:''}
+ <h3 style="margin:12px 0 4px;font-size:20px">${esc(p.name)}</h3>
+ <p style="color:#555;line-height:1.8;margin:0">🧑‍🎨 Seller: <b>${esc(p.sellerShop||p.sellerName||'')}</b> <small>${esc(p.sellerAcct||p.sellerPhone||'')}</small><br>
+ 🏷 Category: <b>${esc(p.cat)}</b> · 💰 দাম: <b>${money(p.price)}</b> <small>(seller পাবে ${money(sellerShare(p.price))})</small><br>
+ 📎 ফাইল: ${p.fileName?esc(p.fileName):(p.fileId||p.githubFileId)?'☁ Server-এ ZIP জমা আছে':p.fileLink||p.drive?'Drive link আছে':'<b style="color:#a33">ফাইল নেই</b>'}${p.desc?'<br>'+esc(p.desc):''}</p>
+ <div class="pendbtns">
+ <button class="dl" onclick="adminDownloadFile(${qid(p.id)})">⬇ File Download করে দেখুন</button>
+ <button class="ok" onclick="approveProduct(${qid(p.id)})">✅ Approve — Live করুন</button>
+ <button class="no" onclick="rejectProduct(${qid(p.id)})">✕ Reject করুন</button>
+ </div></div>`).join('')
  :'<div class="notice">Approve বাকি কোনো ডিজাইন নেই।</div>';
  h+=`<h3 style="margin:26px 0 12px">সব Seller</h3>`;
  h+=sellers.length?`<table class="atable"><tr><th>Seller</th><th>মোবাইল / bKash</th><th>ডিজাইন</th><th>বিক্রি</th><th>আয় / বাকি</th><th>কাজ</th></tr>
@@ -3156,10 +3192,14 @@ else if(path=='/about')app.innerHTML=`<div class="aboutband"><h1>About Us</h1>
 <p>তামাদ্দুন ডিজাইন — মসজিদ, মাদরাসা ও ইসলামিক প্রতিষ্ঠানের জন্য নান্দনিক ডিজাইন, প্রিন্ট ও সারা দেশে ডেলিভারি সেবা। মাহফিল ও ভর্তি পোস্টার, হ্যান্ডবিল, খাম, কার্ড, প্রসপেক্টাসসহ সব ধরনের ছাপার কাজের অর্ডার নেওয়া হয়। অর্ডার করতে WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">01933988628</a></p></div>`;
 else if(path=='/become-seller')vSeller('');
 else if(path.startsWith('/seller/'))vSeller(path.split('/')[2]);
-else if(path=='/admin')vAdmin();
-else vHome();
-scrollTo(0,0);badge();renderGoogleButtons()}
-addEventListener('hashchange',()=>route());
+else if(path=='/admin'||path.startsWith('/admin/')){let t=path.split('/')[2]||'dash';
+ if(['dash','products','add','orders','sellers','users','reviews','settings','backup'].includes(t))adminTab=t;vAdmin()}
+else app.innerHTML=titleBand('পাওয়া যায়নি')+'<div class="wrap page">'+backBtn('#/shop')+'<p style="font-size:17px">এই page-টা পাওয়া যায়নি। ← ফিরে যান চাপলে আগের page-এ ফিরবেন।</p></div>';
+scrollTo(0,navBack?(scrollPos[h]||0):0);navBack=false;badge();renderGoogleButtons()}
+addEventListener('hashchange',()=>{scrollPos[lastHash]=scrollY;let h=location.hash||'#/';
+ if(navStack.length>1&&navStack[navStack.length-2]===h){navStack.pop();navBack=true}
+ else if(navStack[navStack.length-1]!==h)navStack.push(h);
+ lastHash=h;route()});
 
 /* ===== v5 interaction layer ===== */
 function suggest(q){let box=$('#suggest');if(!box)return;q=(q||'').trim();
