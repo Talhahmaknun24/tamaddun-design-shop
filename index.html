@@ -2,7 +2,7 @@
 <title>তামাদ্দুন ডিজাইন | মাহফিল ও ভর্তি পোস্টার, খাম, প্রসপেক্টাস ডিজাইন</title>
 <!-- SEO:start -->
 <meta name="description" content="মসজিদ ও মাদরাসার জন্য মাহফিল ও ভর্তি পোস্টার, হ্যান্ডবিল, খাম, কার্ড ও প্রসপেক্টাস ডিজাইন। প্রিন্টরেডি ফাইল, WhatsApp-এ সহজ অর্ডার ও সারা দেশে ডেলিভারি।">
-<meta name="keywords" content="তামাদ্দুন ডিজাইন, Tamaddun Design, মাহফিল পোস্টার ডিজাইন, ভর্তি পোস্টার ডিজাইন, মাদরাসা খাম ডিজাইন, প্রসপেক্টাস ডিজাইন, হ্যান্ডবিল ডিজাইন, ইসলামিক পোস্টার, মাদরাসা ডিজাইন, প্রিন্ট ডিজাইন বাংলাদেশ, mahfil poster design, madrasa admission poster, Islamic poster design Bangladesh">
+<meta name="keywords" content="তামাদ্দুন ডিজাইন, Tamaddun Design, মাহফিল পোস্টার ডিজাইন, ভর্তি পোস্টার ডিজাইন, মাদরাসা খাম ডিজাইন, প্রসপেক্টাস ডিজাইন, হ্যান্ডবিল ডিজাইন, ইসলামিক পোস্টার, মাদরাসা ডিজাইন, প্রিন্ট ডিজাইন বাংলাদেশ, mahfil poster design, madrasa admission poster, Islamic poster design Bangladesh, ওয়াজ মাহফিল পোস্টার, দাওয়াতপত্র ডিজাইন, ভর্তি ফরম, ক্যালেন্ডার ডিজাইন, ক্যাশমেমো, রসিদ ডিজাইন, সনদ ডিজাইন, লোগো ডিজাইন, প্রিন্টরেডি ডিজাইন, editable design template, poster design Bangladesh">
 <meta name="author" content="Talhah Maknun">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -830,6 +830,28 @@ select.ostatus{padding:8px 10px;border:1.5px solid #c3c4c7;border-radius:6px;fon
  .logo img{width:58px;height:58px}
  .logo b{font-size:clamp(16px,5.2vw,19px)}
 }
+
+/* review + keyword + tag */
+.kwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.kwchip{border:1.5px solid #d8c690;background:#fffdf4;color:#6b5200;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.kwchip.on{background:#0B0B3D;color:#F5C518;border-color:#0B0B3D}
+.tagchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.tagchips a{background:#fff7dd;border:1px solid #ecd9a0;color:#7a5b00;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;text-decoration:none}
+.revsum{display:flex;align-items:center;gap:9px;margin:8px 0 2px;font-weight:800;color:#7a5b00}
+.revsum .stars{font-size:19px}
+.revlist{display:grid;gap:14px;margin:6px 0 22px}
+.revitem{background:#fffdf6;border:1px solid #f0e3ba;border-radius:14px;padding:15px 17px}
+.revitem .rhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.revitem .rname{font-weight:900;color:#0B0B3D}
+.revitem .rdate{color:#999;font-size:12.5px}
+.revitem .rver{background:#e7f7ec;color:#0B6B2F;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.revitem p{line-height:1.8;color:#333;margin:0}
+.revform{background:#fff;border:1.5px solid #ecd9a0;border-radius:16px;padding:18px;margin-top:8px}
+.revform h3{margin:0 0 10px;color:#0B0B3D}
+.starpick{display:flex;gap:4px;margin:6px 0 12px}
+.starpick button{background:none;border:0;font-size:34px;line-height:1;cursor:pointer;color:#ddd;padding:2px}
+.starpick button.on{color:#F5A623}
+.revform textarea{width:100%;box-sizing:border-box;border:1.5px solid #ddd;border-radius:10px;padding:12px;font-family:inherit;font-size:15px}
 </style></head><body>
 <header>
 <div class="hbar">
@@ -928,7 +950,7 @@ const prod=id=>P.find(p=>p.id==id);
 const grad=p=>{let c=PAL[p.id%PAL.length];return `background:linear-gradient(155deg,${c[1]},${c[0]})`};
 const short=n=>n.replace(' ডিজাইন','').replace(' নমুনা','');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-function thumbHTML(p){return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${p.id}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}" loading="lazy">`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`}
+function thumbHTML(p){return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${p.id}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)} — ${esc(p.cat)} ডিজাইন${kwList(p).length?', '+esc(kwList(p).slice(0,2).join(', ')):''}" loading="lazy">`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`}
 function miniThumb(p,cls){return `<div class="${cls}" style="${p.img?'':grad(p)}">${p.img?`<img src="${p.img}" alt="">`:'✦'}</div>`}
 const liveP=()=>P.filter(p=>p.active!==false&&(!p.status||p.status=='approved')&&(!p.sellerPhone||!(sellerByPhone(p.sellerPhone)||{}).blocked));
 function starsHTML(p){if(!p.rating)return'';let r=Math.round(p.rating);return `<div class="stars" title="Rated ${p.rating}.00 out of 5">${'★'.repeat(r)}<span class="off">${'★'.repeat(5-r)}</span></div>`}
@@ -993,7 +1015,7 @@ function sortGo(v){let [path,qs]=(location.hash||'#/shop').slice(1).split('?');l
 function titleBand(t){return `<div class="titleband"><h1>${t}</h1></div>`}
 function vShop(params){
 let cat=params.get('cat')||'',q=params.get('q')||'',sort=params.get('sort')||'default',free=params.get('free'),excl=params.get('exclusive');
-let list=liveP().filter(p=>(!cat||p.cat==cat)&&(!q||p.name.includes(q))&&(!free||p.price==0)&&(!excl||p.rating>=5));
+let list=liveP().filter(p=>(!cat||p.cat==cat)&&(!q||(p.name+' '+p.cat+' '+(p.desc||'')+' '+kwList(p).join(' ')).toLowerCase().includes(q.toLowerCase()))&&(!free||p.price==0)&&(!excl||p.rating>=5));
 if(sort=='price-asc')list=[...list].sort((a,b)=>a.price-b.price);
 if(sort=='price-desc')list=[...list].sort((a,b)=>b.price-a.price);
 if(sort=='rating')list=[...list].sort((a,b)=>b.rating-a.rating);
@@ -1024,22 +1046,22 @@ app.innerHTML=`<div class="pnarrow">
 <div class="pwrap">
 <div><div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${p.id})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>
 ${p.img?'':`<div class="gthumbs">${hues.map((h,i)=>`<button class="${i==gsel?'on':''}" style="${grad(p)};filter:hue-rotate(${h}deg)" onclick="gsel=${i};vProduct(${p.id})">✦</button>`).join('')}</div>`}</div>
-<div class="pinfo"><h1>${esc(p.name)}</h1>
+<div class="pinfo"><h1>${esc(p.name)}</h1>${revSummaryHTML(p.id)}
 <div class="price">${money(p.price)}</div><div class="goldrule"></div>
 <p style="line-height:1.85;color:#444">${esc(p.desc||'প্রিন্ট-রেডি, সম্পূর্ণ editable ডিজাইন টেমপ্লেট। লেখা, রং ও লেআউট সহজে বদলে সরাসরি প্রেসে পাঠানো যাবে।')}</p>
 <div style="margin-top:18px"><span class="qty"><button onclick="qtyCh(-1)">−</button><input id="qty" value="1"><button onclick="qtyCh(1)">+</button></span></div>
 <button class="pbtn add" onclick="addCartFx(event,${p.id},this,+document.getElementById('qty').value)">Add to cart</button>
 <button class="pbtn now" onclick="buyNow(event,${p.id},+document.getElementById('qty').value)">Buy Now</button>
-<div class="meta">SKU: TD-${1000+p.id}<br>${p.sellerName?'Seller: <b>'+esc(p.sellerName)+'</b><br>':''}Category: <a href="#/shop?cat=${encodeURIComponent(p.cat)}" style="color:#9A5B00;font-weight:700">${p.cat}</a><br>${p.fileName?'ডাউনলোড ফাইল: '+esc(p.fileName):'ফাইল ফরম্যাট: .ai + .psd + .pdf · CMYK · 300 DPI'}</div>
+<div class="meta">SKU: TD-${1000+p.id}<br>${p.sellerName?'Seller: <b>'+esc(p.sellerName)+'</b><br>':''}Category: <a href="#/shop?cat=${encodeURIComponent(p.cat)}" style="color:#9A5B00;font-weight:700">${p.cat}</a><br>${kwList(p).length?'<span class="tagchips">'+kwList(p).map(k=>`<a href="#/shop?q=${encodeURIComponent(k)}">🏷 ${esc(k)}</a>`).join('')+'</span>':''}${p.fileName?'ডাউনলোড ফাইল: '+esc(p.fileName):'ফাইল ফরম্যাট: .ai + .psd + .pdf · CMYK · 300 DPI'}</div>
 </div></div>
 <div class="tabs"><div class="tabbtns">
 <button class="${tab=='desc'?'on':''}" onclick="tab='desc';vProduct(${p.id})">Description</button>
-<button class="${tab=='rev'?'on':''}" onclick="tab='rev';vProduct(${p.id})">Reviews (0)</button></div>
+<button id="revtabbtn" class="${tab=='rev'?'on':''}" onclick="tab='rev';vProduct(${p.id})">Reviews (${revCache[p.id]?revCache[p.id].count:0})</button></div>
 <div class="tabpane">${tab=='desc'
 ?`<p>${esc(p.name)} — মসজিদ, মাদরাসা ও ইসলামিক প্রতিষ্ঠানের জন্য তৈরি প্রফেশনাল প্রিন্ট ডিজাইন।</p><ul style="margin:14px 0 0 20px;line-height:2"><li>সম্পূর্ণ Editable — লেখা, রং, ফন্ট বদলানো যায়</li><li>CMYK কালার মোড, Bleed সহ প্রিন্ট-রেডি</li><li>300 DPI হাই-রেজোলিউশন</li></ul>`
-:'<p>এখনো কোনো review নেই।</p>'}</div></div>
+:revPaneHTML(p)}</div></div>
 <div class="rel"><h2>Related products</h2><div class="relgrid">${rel.map(card).join('')}</div></div>
-<div style="height:50px"></div></div>`}
+<div style="height:50px"></div></div>`;loadReviews(p.id)}
 function qtyCh(d){let i=$('#qty');i.value=Math.max(1,(+i.value||1)+d);i.classList.remove('pop');void i.offsetWidth;i.classList.add('pop')}
 function addCart(id,qty=1){let it=cart.find(i=>i.id==id);if(it)it.qty+=qty;else cart.push({id,qty});save()}
 function buyNow(ev,id,qty=1){addCart(id,qty);let b=ev&&ev.currentTarget;if(b){let t=b.innerHTML;b.innerHTML='<span class="spin"></span>Checkout…';setTimeout(()=>go('#/checkout'),420)}else go('#/checkout')}
@@ -1431,7 +1453,8 @@ async function geminiGenerate(mode){
   if(mode!='desc'&&out.name)$('#f-name').value=String(out.name).trim();
   if(out.description)$('#f-desc').value=String(out.description).trim();
   st.innerHTML='✅ হয়ে গেছে — নাম আর বর্ণনা ঘরে বসে গেছে, দেখে ঠিক করে Save করুন।'
-   +(out.tags?'<br>🏷 <b>Tags:</b> '+esc(String(out.tags)):'');
+   +(out.tags?'<br>🏷 <b>Keyword:</b> '+esc(String(out.tags)):'');
+  if(out.tags&&document.getElementById('f-kw')){let ki=document.getElementById('f-kw');ki.value=parseKw(ki.value+','+String(out.tags)).join(', ');refreshKwChips('f')}
   toast('✨ Gemini নাম + বর্ণনা বানিয়ে দিয়েছে')}
  catch(e){st.innerHTML='⚠ '+esc(e.message);toast('⚠ Gemini: '+e.message)}
  btn.disabled=false;btn.innerHTML='✨ নাম + Description Generate করুন'}
@@ -1652,7 +1675,7 @@ if(!adminOn){app.innerHTML=titleBand('Admin')+`<div class="wrap page" style="max
 <form onsubmit="adminLogin(event)"><div class="field"><label>Username</label><input id="ad-u" required autocomplete="username"></div>
 <div class="field"><label>Password</label><input id="ad-p" type="password" required autocomplete="current-password"></div>
 <button class="bigbtn">Log In</button></form></div>`;return}
-const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(P.filter(p=>p.status=='pending').length?' ('+P.filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['settings','⚙ Settings'],['backup','💾 Backup']];
+const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(P.filter(p=>p.status=='pending').length?' ('+P.filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
 let inner='';
 if(adminTab=='dash'){let done=orders.filter(o=>o.status=='Completed');
  inner=`<h2>Dashboard</h2><div class="acards">
@@ -1709,6 +1732,7 @@ if(adminTab=='add'){let p=adminEdit?prod(adminEdit):null;
 <div class="arow"><div class="afield"><label>Rating (0–5)</label><input id="f-rating" type="number" min="0" max="5" step="1" value="${p?p.rating||0:5}"></div>
 <div class="afield"><label>Live রাখুন</label><label class="switch" style="margin-top:8px"><input type="checkbox" id="f-active" ${!p||p.active!==false?'checked':''}><i></i></label></div></div>
 <div class="afield"><label>বর্ণনা</label><textarea id="f-desc" rows="3" placeholder="ক্রেতা product page-এ এটা দেখবে">${p?esc(p.desc||''):''}</textarea></div>
+${kwFieldHTML('f',p,p?p.cat:CATS()[0])}
 <button class="abtn green" type="submit" style="width:100%;padding:15px;font-size:17px">💾 Save করুন</button>
 ${p?`<button class="abtn ghost" type="button" style="width:100%;padding:12px;margin-top:10px" onclick="adminTab='products';adminEdit=null;vAdmin()">← Products-এ ফিরুন</button>`:''}
 </div></div>
@@ -1744,6 +1768,7 @@ ${sellers.map(x=>`<tr><td>${esc(x.name)} (${esc(x.shop)})</td><td>${esc(x.phone)
 ${[...new Map(orders.map(o=>[o.phone,o])).values()].filter(o=>!user||o.phone!=user.phone).map(o=>`<tr><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>Customer (order)</td></tr>`).join('')}</table>
 <p style="margin-top:14px;color:#666">Static hosting-এ account এই browser-এই থাকে; আসল যোগাযোগ WhatsApp-এ।</p>`;
 if(adminTab=='sellers')inner=adminSellersHTML();
+if(adminTab=='reviews')inner=`<h2>⭐ Reviews / Comment</h2><div class="help">User-রা design-এর page থেকে review দেয় (login ছাড়া নয়)। খারাপ/spam review এখান থেকে মুছতে পারবেন।</div><div id="adminreviews"><p>আসছে…</p></div>`;
 if(adminTab=='settings')inner=`<h2>Settings</h2><form onsubmit="saveSettings(event)"><div class="apanel" style="max-width:620px">
 <div class="afield"><label>WhatsApp নম্বর (880 দিয়ে)</label><input id="s-wa" value="${esc(S.wa)}" required></div>
 <div class="arow"><div class="afield"><label>bKash নম্বর</label><input id="s-bkash" value="${esc(S.bkash||'')}" placeholder="01XXXXXXXXX"></div>
@@ -1789,7 +1814,7 @@ app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</
 ${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null}vAdmin();return false">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
 <div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${inner}</div></div>`;
-bindDrops();checkServerStatus();if(adminTab=='orders')loadServerOrders()}
+bindDrops();checkServerStatus();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews()}
 function fileInfoHTML(p){
  let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
@@ -1826,7 +1851,7 @@ async function saveProduct(e){e.preventDefault();
  p.name=$('#f-name').value.trim();p.price=+$('#f-price').value||0;
  p.oldPrice=+$('#f-old').value||0;let _nc=$('#f-newcat').value.trim();if(_nc)addCategory(_nc);p.cat=_nc||$('#f-cat').value;
  p.rating=Math.max(0,Math.min(5,+$('#f-rating').value||0));
- p.active=$('#f-active').checked;p.desc=$('#f-desc').value.trim();
+ p.active=$('#f-active').checked;p.desc=$('#f-desc').value.trim();p.keywords=parseKw(($('#f-kw')||{}).value);
  p.fileLink=$('#f-link').value.trim();
  if(draftImg!==null)p.img=draftImg||undefined;
  if(!adminEdit)P.unshift(p);
@@ -1909,8 +1934,8 @@ async function importBackup(file){if(!file)return;
   save();applySettings();adminTab='dash';vAdmin();toast('✓ Backup ফিরিয়ে আনা হয়েছে')}
  catch(e){toast('⚠ এই file-টা backup নয়')}}
 function exportCSV(kind){let rows,head;
- if(kind=='products'){head=['Name','Category','Price','Old Price','Rating','Live','File','Download Link'];
-  rows=P.map(p=>[p.name,p.cat,p.price,p.oldPrice||'',p.rating||0,p.active!==false?'Yes':'No',p.fileName||'',p.fileLink||''])}
+ if(kind=='products'){head=['Name','Category','Price','Old Price','Rating','Live','File','Download Link','Keywords'];
+  rows=P.map(p=>[p.name,p.cat,p.price,p.oldPrice||'',p.rating||0,p.active!==false?'Yes':'No',p.fileName||'',p.fileLink||'',kwList(p).join(', ')])}
  else{head=['Order','Date','Customer','Phone','Address','Items','Total','Status'];
   rows=orders.map(o=>[o.no,o.date,o.name,o.phone,o.addr||'',o.items.map(i=>i.name+' x'+i.qty).join('; '),o.total,o.status])}
  let csv='\ufeff'+[head,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -1980,6 +2005,7 @@ function vSeller(sub){
   <p id="sf-earn" style="color:#0B6B2F;font-weight:800;margin:4px 0 12px">${p?'বিক্রি হলে আপনি পাবেন: '+money(sellerShare(p.price))+' ('+(100-commission())+'%)':''}</p>
   <div class="afield"><label>ক্যাটাগরি (dropdown থেকে select করুন)</label><select id="sf-cat">${CATS().map(c=>`<option ${p&&p.cat==c?'selected':''}>${esc(c)}</option>`).join('')}</select><small>নতুন category দরকার হলে admin-কে বলুন — admin যোগ করলে এখানে আসবে।</small></div>
   <div class="afield"><label>বর্ণনা</label><textarea id="sf-desc" rows="3" placeholder="ক্রেতা product page-এ এটা দেখবে">${p?esc(p.desc||''):''}</textarea></div>
+  ${kwFieldHTML('sf',p,p?p.cat:CATS()[0])}
   <div class="help">⏳ Save করলেই ডিজাইন <b>admin approve</b>-এর জন্য যাবে। Approve হলেই shop-এ live হবে।</div>
   <button class="abtn green" type="submit" style="width:100%;padding:15px;font-size:17px">📤 ${p?'Save করে আবার পাঠান':'Approve-এর জন্য পাঠান'}</button></div>
   <div><div class="apanel"><h3>১. 🖼 থাম্বনেইল ছবি (শুধু Preview) *</h3><div class="upnote">এটা শুধু shop-এ <b>দেখানোর ছবি</b> — এটা main file নয়।</div>
@@ -2072,7 +2098,7 @@ async function sellerSave(e){e.preventDefault();let me=meSeller();if(!me)return;
  let p=sellerEdit?prod(sellerEdit):{id:Date.now(),rating:0};
  if(p.sellerPhone&&p.sellerPhone!=me.phone){toast('⚠ এটা আপনার ডিজাইন নয়');return}
  p.name=$('#sf-name').value.trim();p.price=+$('#sf-price').value||0;p.oldPrice=+$('#sf-old').value||0;
- p.cat=$('#sf-cat').value;p.desc=$('#sf-desc').value.trim();
+ p.cat=$('#sf-cat').value;p.desc=$('#sf-desc').value.trim();p.keywords=parseKw(($('#sf-kw')||{}).value);
  p.fileLink=$('#sf-link').value.trim();p.active=true;
  p.sellerPhone=me.phone;p.sellerName=me.shop;p.status='pending';delete p.rejectReason;
  if(sDraftImg!==null)p.img=sDraftImg||undefined;
@@ -2163,19 +2189,172 @@ function labelTables(){document.querySelectorAll('table.atable').forEach(t=>{
   td.appendChild(w)})})}
 new MutationObserver(()=>labelTables()).observe(document.getElementById('app'),{childList:true,subtree:true});
 
+
+/* ===== Keyword সাজেশন + AI keyword + Review ===== */
+const KW_GENERAL=['প্রিন্টরেডি ডিজাইন','editable ডিজাইন','ইসলামিক ডিজাইন','মাদরাসা ডিজাইন','মসজিদ ডিজাইন','বাংলা পোস্টার ডিজাইন','print ready design','editable template','Islamic poster design Bangladesh','madrasa design','CMYK 300 DPI'];
+const KW_BY_CAT={
+ 'খাম':['মাদরাসা খাম ডিজাইন','মসজিদ খাম ডিজাইন','চিঠির খাম ডিজাইন','দাওয়াত খাম','envelope design','madrasa envelope'],
+ 'প্রসপেক্টাস':['মাদরাসা প্রসপেক্টাস ডিজাইন','ভর্তি প্রসপেক্টাস','প্রসপেক্টাস কভার','prospectus design','madrasa prospectus','admission prospectus'],
+ 'ভর্তি':['মাদরাসা ভর্তি পোস্টার','ভর্তি বিজ্ঞপ্তি ডিজাইন','ভর্তি ফরম ডিজাইন','admission poster','madrasa admission','ভর্তি চলছে পোস্টার'],
+ 'মাহফিল':['ওয়াজ মাহফিল পোস্টার','মাহফিল পোস্টার ডিজাইন','তাফসীর মাহফিল','মাহফিল ব্যানার','দাওয়াতপত্র ডিজাইন','mahfil poster design','waz mahfil poster'],
+ 'কার্ড':['ভিজিটিং কার্ড ডিজাইন','দাওয়াত কার্ড','সনদ ডিজাইন','ক্যাশমেমো ডিজাইন','রসিদ ডিজাইন','business card design','certificate design'],
+ 'হ্যান্ডবিল':['মাদরাসা হ্যান্ডবিল','ভর্তি হ্যান্ডবিল','লিফলেট ডিজাইন','handbill design','leaflet design','flyer design']};
+const kwList=p=>Array.isArray(p&&p.keywords)?p.keywords:String((p&&p.keywords)||'').split(',').map(x=>x.trim()).filter(Boolean);
+const parseKw=v=>[...new Set(String(v||'').split(',').map(x=>x.trim().slice(0,60)).filter(Boolean))].slice(0,15);
+function kwSuggestions(cat){return [...new Set([...(KW_BY_CAT[cat]||[]),...KW_GENERAL])]}
+function kwFieldHTML(prefix,p,cat){
+ let cur=kwList(p);
+ return `<div class="afield"><label>🏷 Keyword (SEO — Google-এ খুঁজে পেতে)</label>
+ <input id="${prefix}-kw" value="${esc(cur.join(', '))}" placeholder="কমা দিয়ে লিখুন, অথবা নিচের সাজেশন থেকে বেছে নিন">
+ <div class="kwchips" id="${prefix}-kwchips">${kwSuggestions(cat).map(k=>`<button type="button" class="kwchip ${cur.includes(k)?'on':''}" onclick="toggleKw('${prefix}',this)">${esc(k)}</button>`).join('')}</div>
+ <div class="atools" style="margin:10px 0 0"><button type="button" class="abtn" style="background:#2b3a8f" onclick="aiKeywords('${prefix}')">✨ AI দিয়ে Keyword বানান</button></div>
+ <div class="aistatus" id="${prefix}-kwstatus"></div>
+ <small>ভালো keyword দিলে Google/Facebook search-এ এই ডিজাইন আগে আসবে। সর্বোচ্চ ১৫টা।</small></div>`}
+function toggleKw(prefix,btn){
+ let inp=document.getElementById(prefix+'-kw');if(!inp)return;
+ let cur=parseKw(inp.value),k=btn.textContent.trim();
+ cur=cur.includes(k)?cur.filter(x=>x!==k):[...cur,k].slice(0,15);
+ inp.value=cur.join(', ');btn.classList.toggle('on',cur.includes(k))}
+function refreshKwChips(prefix){
+ let inp=document.getElementById(prefix+'-kw'),box=document.getElementById(prefix+'-kwchips');
+ if(!inp||!box)return;let cur=parseKw(inp.value);
+ [...box.children].forEach(b=>b.classList.toggle('on',cur.includes(b.textContent.trim())))}
+async function aiKeywords(prefix){
+ let st=document.getElementById(prefix+'-kwstatus'),inp=document.getElementById(prefix+'-kw');
+ let name=(document.getElementById(prefix+'-name')||{}).value||'';
+ let cat=(document.getElementById(prefix+'-cat')||{}).value||'';
+ let desc=(document.getElementById(prefix+'-desc')||{}).value||'';
+ if(st)st.innerHTML='⏳ AI keyword বানাচ্ছে…';
+ try{
+  let kws=null;
+  /* আগে server (seller/admin দুজনেই; GEMINI_KEY secret থাকলে) */
+  if(serverUrl()){
+   let headers={'Content-Type':'application/json'};
+   if(sellerToken())headers['Authorization']='Bearer '+sellerToken();
+   else if(buyerToken())headers['Authorization']='Bearer '+buyerToken();
+   if(adminKey())headers['X-Admin-Key']=adminKey();
+   try{let j=await serverCall('/ai/keywords',{method:'POST',headers,body:JSON.stringify({name,cat,desc})});kws=j.keywords}catch(_){}}
+  /* server-এ key না থাকলে admin-এর নিজের browser key (Settings) */
+  if(!kws&&geminiKey()){
+   let txt=await geminiCall('বাংলাদেশের ইসলামিক প্রিন্ট ডিজাইন শপের SEO keyword বানাও। ডিজাইন: নাম: '+(name||'দেওয়া হয়নি')+' | ক্যাটাগরি: '+(cat||'দেওয়া হয়নি')+' | বর্ণনা: '+(desc||'দেওয়া হয়নি')+'। শুধু JSON দাও: {"keywords":["..."]} — ১০-১২টা, বাংলা+English মিশিয়ে, মানুষ যেভাবে Google-এ খোঁজে।');
+   let m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('AI-র লেখা বোঝা যায়নি');
+   kws=JSON.parse(m[0]).keywords}
+  if(!kws||!kws.length)throw new Error('AI keyword এখন চালু নেই — নিচের সাজেশন থেকে বেছে নিন (admin server-এ Gemini key বসালে seller-ও AI পাবে)');
+  inp.value=parseKw([...parseKw(inp.value),...kws].join(',')).join(', ');
+  refreshKwChips(prefix);
+  if(st)st.innerHTML='✅ AI keyword বসে গেছে — দেখে ঠিক করে Save করুন।';
+  toast('✨ AI keyword তৈরি')}
+ catch(e){if(st)st.innerHTML='⚠ '+esc(e.message);toast('⚠ '+e.message)}}
+
+/* --- review: server-এ থাকে, login করা user দিতে পারে --- */
+let revCache={},revPick=5;
+const revStars=n=>`<span class="stars">${'★'.repeat(Math.round(n))}<span class="off">${'★'.repeat(5-Math.round(n))}</span></span>`;
+function revSummaryHTML(pid){
+ let r=revCache[pid];
+ if(!r)return `<div class="revsum" id="revsum-${pid}"><span style="color:#999;font-weight:600">Review আসছে…</span></div>`;
+ if(!r.count)return `<div class="revsum" id="revsum-${pid}"><span style="color:#999;font-weight:600">এখনো review নেই — প্রথম review দিন ⭐</span></div>`;
+ return `<div class="revsum" id="revsum-${pid}">${revStars(r.average)} ${r.average} · ${r.count}টা review</div>`}
+function revPaneHTML(p){
+ let r=revCache[p.id];
+ let list=r&&r.reviews&&r.reviews.length
+  ?`<div class="revlist">${r.reviews.map(x=>`<div class="revitem"><div class="rhead"><span class="rname">${esc(x.name)}</span>${revStars(x.rating)}${x.verified?'<span class="rver">✓ কেনা ক্রেতা</span>':''}<span class="rdate">${esc(String(x.created||'').slice(0,10))}</span></div><p>${esc(x.text)}</p></div>`).join('')}</div>`
+  :`<p>${r?'এখনো কোনো review নেই। প্রথম review আপনিই দিন।':'Review আসছে…'}</p>`;
+ let mine=r&&user?r.reviews.find(x=>x.name===(user.name||'')):null;
+ let form=(user&&buyerToken())
+  ?`<div class="revform"><h3>⭐ আপনার review দিন</h3>
+    <div class="starpick" id="starpick">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=revPick?'on':''}" onclick="revPick=${i};document.querySelectorAll('#starpick button').forEach((b,j)=>b.classList.toggle('on',j<${i}))" aria-label="${i} star">★</button>`).join('')}</div>
+    <textarea id="rev-text" rows="3" maxlength="1000" placeholder="ডিজাইনটা কেমন লেগেছে লিখুন…">${mine?esc(mine.text):''}</textarea>
+    <button class="abtn green" style="width:100%;padding:13px;margin-top:12px;font-size:16px" onclick="submitReview(${p.id},this)">${mine?'Review বদলে Save করুন':'Review পাঠান'}</button>
+    <small style="color:#888">একজন এক design-এ একটাই review — আবার দিলে আগেরটাই বদলে যাবে।</small></div>`
+  :`<div class="revform"><h3>⭐ Review দিতে login করুন</h3><p style="color:#555;line-height:1.8">Spam ঠেকাতে শুধু account থাকা user-রাই review দিতে পারে।</p><button class="abtn green" style="padding:12px 22px" onclick="go('#/my-account')">Login / Account খুলুন</button></div>`;
+ return `<div id="revpane-${p.id}">${list}${form}</div>`}
+async function loadReviews(pid){
+ if(!serverUrl())return;
+ try{let j=await serverCall('/reviews?product='+encodeURIComponent(pid));
+  revCache[pid]={reviews:j.reviews||[],count:j.count||0,average:j.average||0};
+  let sum=document.getElementById('revsum-'+pid);if(sum)sum.outerHTML=revSummaryHTML(pid);
+  let btn=document.getElementById('revtabbtn');if(btn)btn.textContent='Reviews ('+revCache[pid].count+')';
+  let pane=document.getElementById('revpane-'+pid);let p=prod(pid);
+  if(pane&&p)pane.outerHTML=revPaneHTML(p);
+  let pr=prod(pid);if(pr&&location.hash.startsWith('#/product/'))productLD(pr)}
+ catch(e){let sum=document.getElementById('revsum-'+pid);
+  if(sum)sum.innerHTML='<span style="color:#999;font-weight:600">Review এখন আসছে না</span>'}}
+async function submitReview(pid,btn){
+ let text=(document.getElementById('rev-text')||{}).value||'';
+ if(text.trim().length<3){toast('⚠ কয়েকটা শব্দে review লিখুন');return}
+ btn.disabled=true;btn.innerHTML='<span class="spin"></span> পাঠানো হচ্ছে…';
+ try{let j=await serverCall('/reviews',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+buyerToken()},
+   body:JSON.stringify({productId:String(pid),rating:revPick,text:text.trim(),name:(user&&user.name)||''})});
+  revCache[pid]={reviews:j.reviews||[],count:j.count||0,average:j.average||0};
+  toast(j.updated?'✓ আপনার review বদলে গেছে':'✓ ধন্যবাদ! Review যোগ হয়েছে');
+  tab='rev';vProduct(pid)}
+ catch(e){toast('⚠ '+e.message);btn.disabled=false;btn.textContent='Review পাঠান'}}
+async function loadAdminReviews(){
+ let box=document.getElementById('adminreviews');if(!box)return;
+ if(needAdminKey()){box.innerHTML='<p style="color:#a33">আগে Settings-এ একবার Server Admin Key বসিয়ে Save করুন — review server-এ থাকে।</p>';return}
+ box.innerHTML='<p>আসছে…</p>';
+ try{let j=await serverCall('/admin/reviews',{headers:{'X-Admin-Key':adminKey()}});
+  box.innerHTML=j.reviews.length?`<table class="atable"><tr><th>ডিজাইন</th><th>কে দিয়েছে</th><th>Rating</th><th>Review</th><th>তারিখ</th><th>কাজ</th></tr>
+  ${j.reviews.map(r=>{let p=prod(+r.productId);return `<tr><td>${p?`<a href="#/product/${p.id}">${esc(p.name)}</a>`:'Design #'+esc(r.productId)}</td>
+  <td>${esc(r.name)}<br><small>${esc(r.phone||'')}</small>${r.verified?'<br><small style="color:#0B6B2F;font-weight:800">✓ কেনা ক্রেতা</small>':''}</td>
+  <td>${revStars(r.rating)}</td><td>${esc(r.text)}</td><td>${esc(String(r.created||'').slice(0,10))}</td>
+  <td><button class="abtn red" onclick="delReview('${esc(r.productId)}','${esc(r.id)}')">🗑 মুছুন</button></td></tr>`}).join('')}</table>`
+  :'<div class="notice">এখনো কোনো review আসেনি।</div>'}
+ catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
+async function delReview(pid,rid){
+ if(!confirm('এই review মুছে ফেলবেন?'))return;
+ try{await serverCall('/admin/review-delete',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify({productId:pid,reviewId:rid})});
+  delete revCache[pid];toast('Review মুছে ফেলা হয়েছে');loadAdminReviews()}
+ catch(e){toast('⚠ '+e.message)}}
+
+/* --- SEO: product structured data (আসল review থাকলেই rating) --- */
+function productLD(p){
+ let old=document.getElementById('td-ld-product');if(old)old.remove();
+ if(!p)return;
+ const SITE='https://talhahmaknun24.github.io/tamaddun-design-shop/';
+ let r=revCache[p.id];
+ let prod2={'@type':'Product',name:p.name,category:p.cat,
+  description:(p.desc||p.name+' — প্রিন্টরেডি, editable ডিজাইন টেমপ্লেট।').slice(0,300),
+  keywords:kwList(p).join(', '),sku:'TD-'+(1000+(+p.id||0)),
+  brand:{'@type':'Brand',name:'Tamaddun Design'},
+  url:SITE+'#/product/'+p.id,
+  offers:{'@type':'Offer',priceCurrency:'BDT',price:p.price,
+   availability:'https://schema.org/InStock',url:SITE+'#/product/'+p.id}};
+ if(p.img&&/^https?:/.test(p.img))prod2.image=p.img;
+ if(r&&r.count>0){prod2.aggregateRating={'@type':'AggregateRating',ratingValue:r.average,reviewCount:r.count,bestRating:5,worstRating:1};
+  prod2.review=r.reviews.slice(0,10).map(x=>({'@type':'Review',author:{'@type':'Person',name:x.name},
+   datePublished:String(x.created||'').slice(0,10),
+   reviewRating:{'@type':'Rating',ratingValue:x.rating,bestRating:5,worstRating:1},
+   reviewBody:x.text}))}
+ let ld={'@context':'https://schema.org','@graph':[prod2,
+  {'@type':'BreadcrumbList',itemListElement:[
+   {'@type':'ListItem',position:1,name:'Home',item:SITE},
+   {'@type':'ListItem',position:2,name:p.cat,item:SITE+'#/shop?cat='+encodeURIComponent(p.cat)},
+   {'@type':'ListItem',position:3,name:p.name,item:SITE+'#/product/'+p.id}]}]};
+ let sc=document.createElement('script');sc.type='application/ld+json';sc.id='td-ld-product';
+ sc.textContent=JSON.stringify(ld);document.head.appendChild(sc)}
+
 /* ===== SEO: route অনুযায়ী title/description/OG, private page-এ noindex ===== */
 function setMeta(sel,attr,val){let el=document.querySelector(sel);if(el)el.setAttribute(attr,val)}
 function setSEO(path,params){
  const SITE='https://talhahmaknun24.github.io/tamaddun-design-shop/';
  const DEF_T='তামাদ্দুন ডিজাইন | মাহফিল ও ভর্তি পোস্টার, খাম, প্রসপেক্টাস ডিজাইন';
  const DEF_D='মসজিদ ও মাদরাসার জন্য মাহফিল ও ভর্তি পোস্টার, হ্যান্ডবিল, খাম, কার্ড ও প্রসপেক্টাস ডিজাইন। প্রিন্টরেডি ফাইল, WhatsApp-এ সহজ অর্ডার ও সারা দেশে ডেলিভারি।';
- let t=DEF_T,d=DEF_D,idx=true;
+ let t=DEF_T,d=DEF_D,idx=true,kw=null,ogType='website',ogImg=null,priceMeta=null;
+ if(!path.startsWith('/product/'))productLD(null);
  if(path=='/shop'){let cat=params.get('cat')||'',q=params.get('q')||'';
   t=(cat?cat+' ডিজাইন':q?'“'+q+'” — ডিজাইন খুঁজুন':'সব ডিজাইন')+' | তামাদ্দুন ডিজাইন শপ';
+  kw=(cat?kwSuggestions(cat).join(', ')+', ':'')+'তামাদ্দুন ডিজাইন, মাহফিল পোস্টার ডিজাইন, ভর্তি পোস্টার, খাম ডিজাইন, প্রসপেক্টাস, প্রিন্টরেডি ডিজাইন, Islamic poster design Bangladesh';
   d=(cat?cat+' ক্যাটাগরির ':'')+'প্রিন্টরেডি ডিজাইন কিনুন তামাদ্দুন ডিজাইন থেকে — মাহফিল ও ভর্তি পোস্টার, হ্যান্ডবিল, খাম, কার্ড, প্রসপেক্টাস। WhatsApp-এ অর্ডার, সারা দেশে ডেলিভারি।';}
  else if(path.startsWith('/product/')){let p=prod(+path.split('/')[2]);
   if(p){t=p.name+(p.price?' — '+p.price+'৳':' — ফ্রি')+' | তামাদ্দুন ডিজাইন';
-   d=p.name+' ('+p.cat+') — প্রিন্টরেডি ডিজাইন ফাইল। '+(p.price?'দাম '+p.price+'৳। ':'ফ্রি ডাউনলোড। ')+'তামাদ্দুন ডিজাইন থেকে WhatsApp-এ সহজে অর্ডার করুন।';}}
+   d=((p.desc?p.desc+' ':'')+p.name+' ('+p.cat+') — প্রিন্টরেডি, editable ডিজাইন ফাইল। '+(p.price?'দাম '+p.price+'৳। ':'ফ্রি ডাউনলোড। ')+(kwList(p).length?kwList(p).slice(0,4).join(', ')+'। ':'')+'তামাদ্দুন ডিজাইন থেকে সহজে অর্ডার করুন।').slice(0,300);
+   kw=[...kwList(p),p.name,p.cat+' ডিজাইন','তামাদ্দুন ডিজাইন','প্রিন্টরেডি ডিজাইন','editable template'].join(', ');
+   ogType='product';if(p.img&&/^https?:/.test(p.img))ogImg=p.img;
+   priceMeta=p.price;productLD(p)}}
  else if(path=='/about'){t='আমাদের সম্পর্কে | তামাদ্দুন ডিজাইন';
   d='তামাদ্দুন ডিজাইন — মসজিদ, মাদরাসা ও ইসলামিক প্রতিষ্ঠানের জন্য নান্দনিক ডিজাইন, প্রিন্ট ও সারা দেশে ডেলিভারি সেবা।';}
  else if(path=='/become-seller'){t='Become a Seller — ডিজাইন বিক্রি করুন | তামাদ্দুন ডিজাইন';
@@ -2188,6 +2367,14 @@ function setSEO(path,params){
  setMeta('meta[property="og:title"]','content',t);
  setMeta('meta[property="og:description"]','content',d);
  setMeta('meta[property="og:url"]','content',SITE+location.hash);
+ setMeta('meta[property="og:type"]','content',ogType);
+ if(ogImg){setMeta('meta[property="og:image"]','content',ogImg);setMeta('meta[name="twitter:image"]','content',ogImg)}
+ if(kw)setMeta('meta[name="keywords"]','content',kw);
+ [['product:price:amount',priceMeta],['product:price:currency',priceMeta!=null?'BDT':null]].forEach(([pr,v])=>{
+  let el=document.querySelector('meta[property="'+pr+'"]');
+  if(v==null){if(el)el.remove();return}
+  if(!el){el=document.createElement('meta');el.setAttribute('property',pr);document.head.appendChild(el)}
+  el.setAttribute('content',String(v))});
  setMeta('meta[name="twitter:title"]','content',t);
  setMeta('meta[name="twitter:description"]','content',d);
  setMeta('link[rel="canonical"]','href',SITE+(location.hash&&location.hash!='#/'?location.hash:''));
