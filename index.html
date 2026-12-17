@@ -349,6 +349,13 @@ table.cart tr{transition:.25s}table.cart tr:hover{background:#FFF8E1}
 .remove{transition:.3s}.remove:hover{transform:rotate(90deg) scale(1.2)}
 .field input:focus,.field textarea:focus{box-shadow:0 0 0 4px #d9a40033;transform:translateY(-1px)}
 .bigbtn{transition:.3s var(--ease)}.bigbtn:hover{transform:translateY(-2px);box-shadow:0 14px 28px #d98a0038}
+.gbar{max-width:980px;margin:0 auto 8px;text-align:center;padding:18px 16px 6px}
+.gbar h3{font-family:'Baloo Da 2';color:#0B0B3D;font-size:22px;margin-bottom:6px}
+.gbar p{color:#6b5a22;line-height:1.7;margin-bottom:12px}
+.gslot{display:flex;justify-content:center;min-height:44px}
+.gfallback{color:#a33;line-height:1.7;font-weight:600}
+.gor{display:flex;align-items:center;gap:14px;max-width:980px;margin:14px auto 4px;color:#8a7a45;font-weight:700}
+.gor:before,.gor:after{content:'';flex:1;border-top:2px dashed #D9A400}
 .mustardbtn{transition:.3s}.mustardbtn:hover{transform:translateY(-3px);box-shadow:0 12px 24px #c98a0044}
 .acctnav a{transition:.25s}.acctnav a:hover{padding-left:24px}
 .aside a{transition:.22s}.aside a:hover{padding-left:28px}
@@ -1093,7 +1100,8 @@ app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><form class="co" ons
 <div class="field"><label>আপনার নাম *</label><input id="co-name" required value="${user?esc(user.name):''}"></div>
 <div class="field"><label>সম্পূর্ণ ঠিকানা *</label><input id="co-addr" required value="${user&&user.addr?esc(user.addr):''}"></div>
 <div class="field"><label>মোবাইল নম্বর *</label><input id="co-phone" required pattern="[0-9+ -]{11,15}" value="${user?esc(user.phone):''}"></div>
-${user?'':`<div class="field"><label>Account password (automatic পেমেন্ট যাচাই + Download-এর জন্য)</label><input id="co-pass" type="password" placeholder="নতুন হলে পাসওয়ার্ড দিন — account খুলে যাবে"></div>`}
+${user?'':`<div class="field"><label>Email (account-এর জন্য — একই email-এর Google দিয়েও ঢুকতে পারবেন)</label><input id="co-email" type="email" placeholder="you@gmail.com"></div>
+<div class="field"><label>Account password (automatic পেমেন্ট যাচাই + Download-এর জন্য)</label><input id="co-pass" type="password" placeholder="নতুন হলে পাসওয়ার্ড দিন — account খুলে যাবে"></div>`}
 <h3>Additional information</h3>
 <div class="field"><label>Order notes (optional)</label><textarea id="co-note" rows="3"></textarea></div></div>
 <div class="orderbox"><h3>Your order</h3>
@@ -1111,17 +1119,22 @@ ${[['bKash',S.bkash],['Nagad',S.nagad],['Rocket',S.rocket]].filter(x=>x[1]).map(
 <div class="field" style="margin-top:14px"><label>bKash TrxID (পেমেন্ট করে থাকলে এখানে বসান)</label><input id="co-trxid" placeholder="যেমন: 9AB2C3D4EF" autocomplete="off" style="text-transform:uppercase"></div></div>
 <button class="bigbtn" type="submit">Place order</button></div></form></div>`}
 async function placeOrder(e){e.preventDefault();
+let coPass=document.getElementById('co-pass'),coEmail=document.getElementById('co-email');
+if(!user&&coPass&&coPass.value&&!(coEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(coEmail.value.trim()))){
+ toast('⚠ Account-এর জন্য ঠিক email দিন — একই email-এর Google দিয়েও পরে ঢুকতে পারবেন');return}
 let trxEl=document.getElementById('co-trxid');
-let o={no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,fileId:pr.githubFileId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
+let o={acct:(user&&user.acct)||'',no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,fileId:pr.githubFileId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
 orders.unshift(o);
 let pass=document.getElementById('co-pass');
-if(!user&&pass&&pass.value){user={name:o.name,phone:o.phone,addr:o.addr};await buyerServerAuth(o.phone,pass.value,o.name,true)}else if(user)user.addr=o.addr;
+if(!user&&pass&&pass.value){let em=(document.getElementById('co-email')||{}).value||'';
+ user={name:o.name,phone:o.phone,email:em.trim().toLowerCase(),addr:o.addr};
+ await buyerServerAuth(o.phone,pass.value,o.name,true,em)}else if(user)user.addr=o.addr;
 /* Automatic bKash যাচাইয়ের জন্য order server-এও জমা হয়; buyer TrxID দিলে আর
    admin-এর ফোনে আসল bKash SMS পৌঁছালে অঙ্ক মিললেই order নিজে Completed হবে। */
 let payState='';
 if(serverUrl()&&buyerToken()){
  try{let j=await serverCall('/order/create',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+buyerToken()},
-  body:JSON.stringify({total:o.total,name:o.name,trxId:o.trxId,items:o.items})});
+  body:JSON.stringify({total:o.total,name:o.name,phone:o.phone,email:(user&&user.email)||o.email||'',trxId:o.trxId,items:o.items})});
   o.serverOrderId=j.orderId;payState=j.paymentState||'';
   if(j.status=='completed')o.status='Completed';
   if(j.paymentError)o.paymentError=j.paymentError}
@@ -1194,49 +1207,248 @@ app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="acct">
 function logout(){user=null;localStorage.removeItem('td_buyer_token');save();toast('লগআউট হয়েছে');go('#/my-account');route()}
 function vAccount(sub){
 checkPendingOrders();
-if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="loginwrap">
+if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page">${googleBarHTML('buyer')}<div class="loginwrap">
 <form class="col" onsubmit="login(event)"><h3>Login</h3>
-<div class="field"><label>মোবাইল নম্বর *</label><input id="li-phone" required></div>
+<div class="field"><label>Email অথবা মোবাইল নম্বর *</label><input id="li-id" required placeholder="you@gmail.com অথবা 01XXXXXXXXX"></div>
 <div class="field"><label>Password *</label><input id="li-pass" type="password" required></div>
 <label style="display:block;margin:10px 0"><input type="checkbox"> Remember me</label>
 <button class="mustardbtn" type="submit">Log in</button><br>
-<a class="lost" href="#" onclick="toast('পাসওয়ার্ড রিসেটের জন্য WhatsApp করুন');return false">Lost your password?</a></form>
+<a class="lost" href="#" onclick="toggleReset('buyer');return false">Password ভুলে গেছেন?</a></form>
 <form class="col" onsubmit="register(event)"><h3>Register</h3>
 <div class="field"><label>আপনার নাম *</label><input id="rg-name" required></div>
+<div class="field"><label>Email *</label><input id="rg-email" type="email" required placeholder="you@gmail.com"></div>
 <div class="field"><label>মোবাইল নম্বর *</label><input id="rg-phone" required></div>
-<div class="field"><label>Password *</label><input id="rg-pass" type="password" required></div>
-<p style="color:#6b5a22;line-height:1.7;margin-bottom:8px">আপনার তথ্য শুধু অর্ডার প্রক্রিয়াকরণে ব্যবহৃত হবে।</p>
-<button class="mustardbtn" type="submit">Register</button></form></div></div>`;return}
+<div class="field"><label>Password *</label><input id="rg-pass" type="password" required minlength="6"></div>
+<p style="color:#6b5a22;line-height:1.7;margin-bottom:8px">একই email-এর Google দিয়েও পরে একই account-এ ঢুকতে পারবেন। আপনার তথ্য শুধু অর্ডার প্রক্রিয়াকরণে ব্যবহৃত হবে।</p>
+<button class="mustardbtn" type="submit">Register</button></form></div>
+${resetPanelHTML('buyer')}</div>`;return}
 if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}</td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status}</span>${o.status=='Completed'&&o.autoPaid?'<br><small>✅ bKash automatic যাচাই</small>':''}</td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`
  +orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled').map(o=>`<div class="notice" style="margin-top:16px">⏳ <b>Order #${o.no}</b> — ${o.trxId?'TrxID জমা আছে, টাকা পৌঁছালেই নিজে Completed হবে।':'bKash পেমেন্টের TrxID বসান, টাকা পৌঁছালেই নিজে Completed হবে।'}${o.paymentError=='amount-mismatch'?'<br><b style="color:#a33">⚠ টাকার অঙ্ক মেলেনি — ঠিক '+money(o.total)+' পাঠাতে হবে।</b>':o.paymentError=='trx-used'?'<br><b style="color:#a33">⚠ এই TrxID আগেই ব্যবহার হয়েছে।</b>':''}${trxBoxHTML(o)}</div>`).join('')
  :'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
 else if(sub=='downloads')acctShell('#/my-account/downloads',orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
 ?`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${i.id||0},'${esc(i.name).replace(/'/g,'')}')">⬇ Download</button></div>`
 :`<div class="notice">⏳ <b>${esc(i.name)}</b> — bKash পেমেন্ট যাচাই হলেই ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small>${o.serverOrderId&&o.status!='Cancelled'?'<br><a href="#/my-account/orders" style="color:#075E26;font-weight:700">Orders-এ TrxID দিন / অবস্থা দেখুন →</a>':''}</div>`).join(''):'<div class="notice">No downloads available yet.</div>');
-else if(sub=='addresses')acctShell('#/my-account/addresses',`<p style="line-height:1.8">Checkout-এ এই ঠিকানাই ব্যবহার হবে।</p><h3 style="margin:16px 0 8px;font-family:'Baloo Da 2';color:#11113D">Billing address</h3><p>${user.name}<br>${user.phone}</p>`);
-else if(sub=='details')acctShell('#/my-account/details',`<form onsubmit="event.preventDefault();user.name=document.getElementById('d-name').value;save();toast('তথ্য সংরক্ষিত হয়েছে')"><div class="field"><label>আপনার নাম</label><input id="d-name" value="${esc(user.name)}"></div><div class="field"><label>মোবাইল নম্বর</label><input value="${esc(user.phone)}" disabled></div><button class="mustardbtn" type="submit">Save changes</button></form>`);
+else if(sub=='addresses')acctShell('#/my-account/addresses',`<p style="line-height:1.8">Checkout-এ এই ঠিকানাই ব্যবহার হবে।</p><h3 style="margin:16px 0 8px;font-family:'Baloo Da 2';color:#11113D">Billing address</h3><p>${esc(user.name)}<br>${esc(user.phone||user.email||'')}</p>`);
+else if(sub=='details')acctShell('#/my-account/details',accountSettingsHTML('buyer',user));
 else acctShell('#/my-account',`<p style="line-height:1.9">Hello <b>${user.name}</b> (not ${user.name}? <a href="#" onclick="logout();return false" style="color:#9A5B00;font-weight:700">Log out</a>)<br><br>
 এখান থেকে আপনার <a href="#/my-account/orders" style="color:#9A5B00;font-weight:700">recent orders</a>, <a href="#/my-account/addresses" style="color:#9A5B00;font-weight:700">billing address</a> ও <a href="#/my-account/details" style="color:#9A5B00;font-weight:700">account details</a> দেখতে পারবেন।</p>`)}
 const buyerToken=()=>localStorage.td_buyer_token||'';
-async function buyerServerAuth(phone,pass,name,quiet){
- /* Download অনুমতি server-এ buyer-এর মোবাইলের নামে থাকে, তাই buyer login server-এও হয়।
-    কোনো code লাগে না — admin Completed করলেই এই account-এ download খুলে যায়। */
+async function buyerServerAuth(phone,pass,name,quiet,email){
+ /* Checkout-এ account খোলা/login: আগে login, না হলে emailসহ register।
+    একই email = একই account — Google দিয়েও পরে এই account-এই ঢোকা যাবে। */
  if(!serverUrl())return true;
  try{let j=await serverCall('/buyer/login',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({phone,password:pass})});
-  localStorage.td_buyer_token=j.token;return true}catch(e){}
+   body:JSON.stringify({identifier:phone,password:pass})});
+  localStorage.td_buyer_token=j.token;
+  if(user){user.acct=j.acct;user.email=j.email||user.email;user.google=j.googleLinked;user.hasPassword=j.hasPassword}
+  return true}catch(e){}
+ if(!email){if(!quiet)toast('⚠ Account-এর জন্য email দিন');return false}
  try{let j=await serverCall('/buyer/register',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({phone,password:pass,name:name||''})});
-  localStorage.td_buyer_token=j.token;return true}
+   body:JSON.stringify({phone,email:String(email).trim().toLowerCase(),password:pass,name:name||''})});
+  localStorage.td_buyer_token=j.token;
+  if(user){user.acct=j.acct;user.email=j.email;user.hasPassword=true}
+  return true}
  catch(e){if(!quiet)toast('⚠ '+e.message);return false}}
-async function login(e){e.preventDefault();let phone=$('#li-phone').value.trim(),pass=$('#li-pass').value;
- if(!await buyerServerAuth(phone,pass,''))return;
- user={name:'গ্রাহক',phone};save();toast('লগইন হয়েছে');route()}
-async function register(e){e.preventDefault();let phone=$('#rg-phone').value.trim(),pass=$('#rg-pass').value,name=$('#rg-name').value.trim();
- if(serverUrl()){try{let j=await serverCall('/buyer/register',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({phone,password:pass,name})});localStorage.td_buyer_token=j.token}
-  catch(err){toast('⚠ '+err.message);return}}
- user={name,phone};save();toast('অ্যাকাউন্ট তৈরি হয়েছে');route()}
+async function login(e){e.preventDefault();let ident=$('#li-id').value.trim(),pass=$('#li-pass').value;
+ try{let j=await serverCall('/buyer/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({identifier:ident,password:pass})});
+  applySession(j,'buyer','লগইন হয়েছে')}
+ catch(err){toast('⚠ '+err.message)}}
+async function register(e){e.preventDefault();
+ let phone=$('#rg-phone').value.trim(),email=$('#rg-email').value.trim().toLowerCase(),
+     pass=$('#rg-pass').value,name=$('#rg-name').value.trim();
+ try{let j=await serverCall('/buyer/register',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({phone,email,password:pass,name})});
+  applySession(j,'buyer','অ্যাকাউন্ট তৈরি হয়েছে')}
+ catch(err){toast('⚠ '+err.message)}}
+
+/* ===== Google Sign-In (buyer + seller) =====
+   Button Google Identity Services-এর; আসল যাচাই server করে (ID token-এর
+   signature/aud/exp/email_verified) — এখানে শুধু token-টা server-এ পাঠানো হয়।
+   Client ID গোপন নয়। Google Cloud Console-এ এই site-এর ঠিকানা
+   (https://tmd.asf.sale, https://talhahmaknun24.github.io) Authorized
+   JavaScript origins-এ যোগ করা থাকতে হবে, নইলে button কাজ করবে না —
+   তখন মোবাইল + password login আগের মতোই চলবে। */
+const GOOGLE_CLIENT_ID='975657159047-hpqdupnnh00s44hqvh2b4nk2ncsfbjnp.apps.googleusercontent.com';
+function googleBarHTML(role){
+ return `<div class="gbar"><h3>${role=='seller'?'Google দিয়ে Seller Sign in করুন':'Google দিয়ে Sign in করুন'}</h3>
+ <p>Password মনে রাখতে হবে না — এক চাপেই account খুলবে / login হবে।${role=='seller'?' Shop-এর নাম আর bKash নম্বর পরে বসালেই হবে।':''}</p>
+ <div class="gslot" data-grole="${role}"></div>
+ <p style="color:#6b5a22;margin-top:8px">আগে email + password দিয়ে account খুলে থাকলে, একই email-এর Google দিলে <b>একই account</b>-এই ঢুকবেন — আলাদা account হবে না।</p></div>
+ <div class="gor">অথবা Email / মোবাইল দিয়ে</div>`}
+let _gisPromise=null,_gisInit=false;
+function loadGis(){
+ if(window.google&&google.accounts&&google.accounts.id)return Promise.resolve(true);
+ if(_gisPromise)return _gisPromise;
+ _gisPromise=new Promise(res=>{
+  let done=false;const fin=v=>{if(!done){done=true;res(v)}};
+  let sc=document.createElement('script');
+  sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
+  sc.onload=()=>fin(!!(window.google&&google.accounts&&google.accounts.id));
+  sc.onerror=()=>fin(false);
+  setTimeout(()=>fin(!!(window.google&&google.accounts&&google.accounts.id)),8000);
+  document.head.appendChild(sc)});
+ return _gisPromise}
+async function renderGoogleButtons(){
+ let slots=document.querySelectorAll('.gslot[data-grole]');
+ if(!slots.length)return;
+ let ok=await loadGis();
+ slots=document.querySelectorAll('.gslot[data-grole]');
+ if(!ok){slots.forEach(el=>{el.innerHTML='<p class="gfallback">⚠ Google Sign-in এখন লোড হয়নি — নিচে email/মোবাইল + password দিয়ে login করুন।</p>'});
+  _gisPromise=null;return}
+ if(!_gisInit){google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:googleCredential});_gisInit=true}
+ slots.forEach(el=>{el.innerHTML='';
+  google.accounts.id.renderButton(el,{theme:'outline',size:'large',shape:'pill',
+   text:'continue_with',locale:'bn',width:Math.min(340,Math.max(240,el.clientWidth||320))})})}
+let _googleIntent='login',_link=null;
+function applySession(j,role,msg,afterReset){
+ if(role=='seller'){
+  localStorage.td_seller_token=j.token;
+  let x=sellerByPhone(j.acct)||sellers.find(s=>j.email&&s.email==j.email)||
+        sellers.find(s=>j.phone&&s.phone==j.phone);
+  if(!x){x={name:j.name||'',shop:j.shop||'',phone:j.acct,contactPhone:j.phone||'',email:j.email||'',
+    bkash:j.bkash||'',joined:new Date().toLocaleDateString('bn-BD'),payouts:[]};sellers.push(x)}
+  else{x.name=j.name||x.name;x.shop=j.shop||x.shop;x.bkash=j.bkash||x.bkash;
+   x.email=j.email||x.email;x.contactPhone=j.phone||x.contactPhone||'';
+   if(x.phone!=j.acct){/* একই account: পুরনো local ডিজাইনও এই পরিচয়ে আসবে */
+    P.forEach(p=>{if(p.sellerPhone==x.phone)p.sellerPhone=j.acct});x.phone=j.acct}}
+  x.google=!!j.googleLinked;x.hasPassword=!!j.hasPassword;
+  sellerPhone=j.acct;save();
+  toast(msg||'✓ Login হয়েছে');
+  go('#/seller/dashboard');route();
+ }else{
+  localStorage.td_buyer_token=j.token;
+  user={name:j.name||'গ্রাহক',phone:j.phone||'',email:j.email||'',acct:j.acct,
+   google:!!j.googleLinked,hasPassword:!!j.hasPassword,addr:(user&&user.addr)||''};
+  save();toast(msg||'✓ Login হয়েছে');
+  if(afterReset)go('#/my-account/details');
+  route();
+ }
+ _googleIntent='login'}
+async function googleCredential(resp){
+ /* কোন page-এ button চাপা হয়েছে সেটাই role: Become a Seller = seller, নইলে buyer */
+ let role=(location.hash.startsWith('#/become-seller')||location.hash.startsWith('#/seller/'))?'seller':'buyer';
+ if(!resp||!resp.credential){toast('⚠ Google login হয়নি — আবার চেষ্টা করুন');return}
+ toast('Google দিয়ে login হচ্ছে…');
+ try{
+  let j=await serverCall('/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({credential:resp.credential,role})});
+  if(j.needLink){showLinkPrompt(j,role);return}
+  applySession(j,role,
+   _googleIntent=='reset'?'✓ Google যাচাই হয়েছে — এখন নতুন password বসান'
+   :role=='seller'&&j.needsProfile?'✓ Google login হয়েছে — এখন Shop-এর নাম আর bKash নম্বর বসান'
+   :'✓ Google দিয়ে login হয়েছে',
+   _googleIntent=='reset');
+ }catch(e){toast('⚠ '+e.message)}}
+/* একই email-এ আগের password account আছে: আলাদা account নয়, ওইটাতেই Google
+   যোগ হবে। হয় আগের password একবার, নয়তো password ভুলে গেলে নতুন password। */
+function showLinkPrompt(j,role){
+ _link={token:j.linkToken,role,email:j.email};
+ let old=document.getElementById('linkbox');if(old)old.remove();
+ let host=document.querySelector('.loginwrap')||document.querySelector('.sellerwrap')||app;
+ let box=document.createElement('div');box.id='linkbox';box.className='notice';
+ box.style.cssText='max-width:620px;margin:18px auto;text-align:left';
+ box.innerHTML=`<h3 style="font-family:'Baloo Da 2';color:#0B0B3D;margin-bottom:8px">🔗 একই account-এ Google যোগ করুন</h3>
+ <p style="line-height:1.8"><b>${esc(j.email)}</b> দিয়ে আগেই account আছে। আলাদা account হবে না —
+ আপনার order, download${role=='seller'?', ডিজাইন, আয়':''} সব আগের account-এই থাকবে।<br>
+ নিশ্চিত হতে আগের password-টা একবার দিন:</p>
+ <div class="field"><label>আগের password</label><input id="lk-pass" type="password"></div>
+ <button class="mustardbtn" style="width:100%" onclick="linkSubmit(false)">✓ Password দিয়ে একই account-এ ঢুকুন</button>
+ <p style="text-align:center;margin:14px 0;color:#6b5a22">— password ভুলে গেছেন? —</p>
+ <div class="field"><label>নতুন password (কমপক্ষে ৬ অক্ষর)</label><input id="lk-newpass" type="password"></div>
+ <button class="mustardbtn" style="width:100%" onclick="linkSubmit(true)">🔑 Google দিয়ে password reset করে ঢুকুন</button>
+ <p style="line-height:1.7;margin-top:10px"><small>Reset করলে পুরনো password আর চলবে না, নতুনটাই চলবে।</small></p>`;
+ host.parentNode.insertBefore(box,host);
+ box.scrollIntoView({behavior:'smooth',block:'center'})}
+async function linkSubmit(forgot){
+ if(!_link)return;
+ let body={linkToken:_link.token,forgot:!!forgot};
+ if(forgot)body.newPassword=($('#lk-newpass')||{}).value||'';
+ else body.password=($('#lk-pass')||{}).value||'';
+ try{let j=await serverCall('/auth/google/link',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let role=_link.role;_link=null;
+  applySession(j,role,forgot?'✓ Password reset হয়েছে — একই account-এ ঢুকেছেন':'✓ একই account-এ Google যোগ হয়েছে')}
+ catch(e){toast('⚠ '+e.message)}}
+/* Password ভুলে গেলে: Google দিয়ে অথবা email-এ code নিয়ে reset */
+function resetPanelHTML(role){
+ return `<div id="reset-${role}" class="notice" style="display:none;max-width:620px;margin:18px auto;text-align:left">
+ <h3 style="font-family:'Baloo Da 2';color:#0B0B3D;margin-bottom:8px">🔑 Password reset করুন</h3>
+ <p style="line-height:1.8"><b>উপায় ১ — Google দিয়ে:</b> account-এর একই email-এর Google দিয়ে ঢুকুন,
+ তারপর নতুন password বসান। একই account-ই আসবে।</p>
+ <div class="gslot" data-grole="${role}" data-gintent="reset" style="text-align:center;margin:10px 0"></div>
+ <p style="line-height:1.8"><b>উপায় ২ — Email-এ code নিয়ে:</b> email বসালে ৬ অঙ্কের code যাবে (১৫ মিনিট চলবে)।</p>
+ <div class="field"><label>আপনার email</label><input id="fp-email-${role}" type="email" placeholder="you@gmail.com"></div>
+ <button class="mustardbtn" style="width:100%" onclick="sendResetCode('${role}')">📧 Email-এ code পাঠান</button>
+ <div class="field" style="margin-top:14px"><label>৬ অঙ্কের code</label><input id="fp-code-${role}" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+ <div class="field"><label>নতুন password (কমপক্ষে ৬ অক্ষর)</label><input id="fp-newpass-${role}" type="password"></div>
+ <button class="mustardbtn" style="width:100%" onclick="resetWithCode('${role}')">✓ Code দিয়ে password reset করুন</button></div>`}
+function toggleReset(role){
+ let el=document.getElementById('reset-'+role);if(!el)return;
+ let open=el.style.display=='none';
+ el.style.display=open?'block':'none';
+ if(open){_googleIntent='reset';renderGoogleButtons();
+  el.scrollIntoView({behavior:'smooth',block:'center'})}
+ else _googleIntent='login'}
+async function sendResetCode(role){
+ let email=($('#fp-email-'+role)||{}).value||'';
+ try{let j=await serverCall('/auth/forgot/email',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({role,email:email.trim().toLowerCase()})});
+  toast('📧 '+j.message)}
+ catch(e){toast('⚠ '+e.message)}}
+async function resetWithCode(role){
+ try{let j=await serverCall('/auth/reset/email',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({role,email:(($('#fp-email-'+role)||{}).value||'').trim().toLowerCase(),
+    code:(($('#fp-code-'+role)||{}).value||'').trim(),
+    newPassword:(($('#fp-newpass-'+role)||{}).value||'')})});
+  applySession(j,role,'✓ Password reset হয়েছে — login হয়ে গেছেন')}
+ catch(e){toast('⚠ '+e.message)}}
+/* Account settings: email যোগ/বদল, password বসানো/বদল, Google যোগ আছে কিনা */
+function accountSettingsHTML(role,me){
+ me=me||{};
+ return `<div class="apanel" style="max-width:620px"><h3>👤 Account-এর তথ্য</h3>
+ <p style="line-height:1.8;color:#555;margin-bottom:12px">
+ ${me.google?'✓ Google যোগ আছে — Google দিয়েও একই account-এ ঢুকতে পারবেন।':'Google এখনো যোগ হয়নি — logout করে একই email-এর Google দিয়ে ঢুকলেই যোগ হয়ে যাবে।'}<br>
+ ${me.hasPassword?'✓ Password বসানো আছে — email/মোবাইল + password দিয়েও ঢুকতে পারবেন।':'Password বসানো নেই — নিচে বসালে email + password দিয়েও ঢুকতে পারবেন।'}</p>
+ <form onsubmit="saveAccountSettings(event,'${role}')">
+ <div class="field"><label>আপনার নাম</label><input id="as-name-${role}" value="${esc(me.name||'')}"></div>
+ <div class="field"><label>Email</label><input id="as-email-${role}" type="email" value="${esc(me.email||'')}" placeholder="you@gmail.com"></div>
+ <div class="field"><label>মোবাইল নম্বর</label><input id="as-phone-${role}" value="${esc(me.contactPhone||me.phone||'')}" placeholder="01XXXXXXXXX"></div>
+ <div class="field"><label>আগের password (password বদলাতে হলে)</label><input id="as-curpass-${role}" type="password"></div>
+ <div class="field"><label>নতুন password (বসাতে/বদলাতে হলে, কমপক্ষে ৬ অক্ষর)</label><input id="as-newpass-${role}" type="password"></div>
+ <button class="mustardbtn" style="width:100%" type="submit">✓ Save করুন</button></form></div>`}
+async function saveAccountSettings(e,role){
+ e.preventDefault();
+ let token=role=='seller'?sellerToken():buyerToken();
+ if(!token){toast('⚠ আগে login করুন');return}
+ let body={name:($('#as-name-'+role)||{}).value||'',
+  email:(($('#as-email-'+role)||{}).value||'').trim().toLowerCase(),
+  phone:(($('#as-phone-'+role)||{}).value||'').trim(),
+  currentPassword:(($('#as-curpass-'+role)||{}).value||''),
+  newPassword:(($('#as-newpass-'+role)||{}).value||'')};
+ if(!body.email)delete body.email;
+ if(!body.phone)delete body.phone;
+ if(!body.newPassword)delete body.newPassword;
+ try{let j=await serverCall('/account/settings',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+   body:JSON.stringify(body)});
+  if(role=='seller'){localStorage.td_seller_token=j.token;
+   let me=meSeller();if(me){me.name=j.name;me.email=j.email;me.contactPhone=j.phone;
+    me.google=j.googleLinked;me.hasPassword=j.hasPassword}}
+  else{localStorage.td_buyer_token=j.token;
+   user.name=j.name;user.email=j.email;user.phone=j.phone;user.acct=j.acct;
+   user.google=j.googleLinked;user.hasPassword=j.hasPassword}
+  save();toast('✓ Account-এর তথ্য save হয়েছে');route()}
+ catch(err){toast('⚠ '+err.message)}}
+async function googleSellerProfileSave(e){e.preventDefault();
+ let me=meSeller();if(!me)return;
+ let shop=$('#gp-shop').value.trim(),bkash=$('#gp-bkash').value.trim(),phone=$('#gp-phone').value.trim();
+ try{let j=await serverCall('/seller/profile',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+sellerToken()},
+   body:JSON.stringify({shop,bkash,phone})});
+  me.shop=j.shop;me.bkash=j.bkash;me.contactPhone=j.phone||phone;save();toast('✓ Shop-এর তথ্য save হয়েছে');route()}
+ catch(err){toast('⚠ '+err.message)}}
 
 /* ===== v6 admin: সহজ upload / download system =====
    ছবি: ছোট করে browser-এ save (সব জায়গায় দেখা যাবে Backup/Export করলে)।
@@ -1552,7 +1764,7 @@ function tdChatIntent(raw){
    acts:[{label:'🛒 Cart খুলুন',href:'#/cart'},{label:'🧾 Checkout',href:'#/checkout',cls:'alt'},{label:'▦ সব ডিজাইন',href:'#/shop',cls:'alt'}]};
  /* Account / login */
  if(has('অ্যাকাউন্ট','একাউন্ট','account','লগইন','login','রেজিস্টার','register','সাইন আপ','sign up','password ভুল'))
-  return{text:'👤 **Account-এর নিয়ম**\n• ক্রেতা হিসেবে **My Account** থেকে register/login করে Orders আর Downloads দেখতে পারবেন।\n• ডিজাইন বিক্রি করতে চাইলে **Seller account আলাদা** — Become a Seller থেকে ফ্রি খুলুন।\n• Password ভুলে গেলে WhatsApp করুন।',
+  return{text:'👤 **Account-এর নিয়ম**\n• ক্রেতা হিসেবে **My Account** থেকে Google দিয়ে অথবা email/মোবাইল + password দিয়ে login করে Orders আর Downloads দেখতে পারবেন।\n• আগে email + password দিয়ে account খুলে থাকলে একই email-এর Google দিলে **একই account**-এই ঢুকবেন, আলাদা account হবে না।\n• Password ভুলে গেলে login page-এ **Password ভুলে গেছেন?** থেকে Google দিয়ে অথবা email-এ code নিয়ে reset করা যাবে।\n• ডিজাইন বিক্রি করতে চাইলে **Seller account আলাদা** — Become a Seller থেকে ফ্রি খুলুন।',
    acts:[{label:'👤 My Account',href:'#/my-account'},{label:'🧑‍🎨 Become a Seller',href:'#/become-seller',cls:'alt'},wa]};
  /* Custom / print / delivery */
  if(has('কাস্টম','custom','ছাপা','print','প্রিন্ট','ডেলিভারি','delivery','বানিয়ে দ','বানিয়ে দ','নিজের নামে'))
@@ -1620,7 +1832,7 @@ async function grantOrderDownloads(o,on){
  if(needAdminKey())return false;
  try{for(let x of items)await serverCall(on?'/admin/grant-download':'/admin/revoke-download',{method:'POST',
    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
-   body:JSON.stringify({fileId:x.fileId,phone:o.phone})});
+   body:JSON.stringify({fileId:x.fileId,phone:o.phone,acct:o.acct||''})});
   return true}
  catch(e){toast('⚠ Server-এ download অনুমতি '+(on?'দেওয়া':'বন্ধ করা')+' যায়নি: '+e.message);return false}}
 
@@ -1965,27 +2177,29 @@ function vSeller(sub){
  <div class="sellbanner" style="margin-top:22px"><div class="grow"><h2>🧑‍🎨 আপনার ডিজাইন বিক্রি করুন</h2>
  <p>ফ্রি seller account খুলুন, ডিজাইন upload করুন। Admin approve করলেই shop-এ live হবে। প্রতিটা বিক্রিতে আপনি পাবেন <b>${100-commission()}%</b>, টাকা আপনার bKash-এ।</p></div></div>
  <div class="benefits">
- <div class="benefit"><b>১. Account খুলুন</b>নাম, shop-এর নাম, মোবাইল আর bKash নম্বর দিলেই হয়ে যাবে — কোনো ফি নেই।</div>
+ <div class="benefit"><b>১. Account খুলুন</b>নাম, shop-এর নাম, email, মোবাইল আর bKash নম্বর দিলেই হয়ে যাবে — কোনো ফি নেই। একই email-এর Google দিয়েও একই account-এ ঢুকতে পারবেন।</div>
  <div class="benefit"><b>২. ডিজাইন upload করুন</b>থাম্বনেইল ছবি + <b>Main File ZIP</b> (ভিতরে PNG/PLP/AI সব) বা Drive link, দাম বসিয়ে পাঠান।</div>
  <div class="benefit"><b>৩. আয় তুলুন</b>Admin approve করলে ডিজাইন live। বিক্রি হলে আয় dashboard-এ দেখবেন, Payout চাইলে bKash-এ পাঠানো হবে।</div></div>
+ ${googleBarHTML('seller')}
  <div class="loginwrap">
  <form class="col" onsubmit="sellerRegister(event)"><h3>নতুন Seller Account</h3>
  <div class="field"><label>আপনার নাম *</label><input id="sr-name" required></div>
  <div class="field"><label>Shop / Brand-এর নাম *</label><input id="sr-shop" required placeholder="যেমন: Rahim Graphics"></div>
+ <div class="field"><label>Email *</label><input id="sr-email" type="email" required placeholder="you@gmail.com"></div>
  <div class="field"><label>মোবাইল নম্বর *</label><input id="sr-phone" required pattern="[0-9+ -]{11,15}"></div>
  <div class="field"><label>bKash নম্বর (টাকা পাঠানো হবে)</label><input id="sr-bkash" placeholder="01XXXXXXXXX"></div>
- <div class="field"><label>Password *</label><input id="sr-pass" type="password" required minlength="4"></div>
+ <div class="field"><label>Password *</label><input id="sr-pass" type="password" required minlength="6"></div>
  <button class="mustardbtn" type="submit">🧑‍🎨 Seller Account খুলুন</button></form>
  <form class="col" onsubmit="sellerLogin(event)"><h3>Seller Login</h3>
- <div class="field"><label>মোবাইল নম্বর *</label><input id="sl-phone" required></div>
+ <div class="field"><label>Email অথবা মোবাইল নম্বর *</label><input id="sl-id" required placeholder="you@gmail.com অথবা 01XXXXXXXXX"></div>
  <div class="field"><label>Password *</label><input id="sl-pass" type="password" required></div>
- <button class="mustardbtn" type="submit">Log in</button>
- <p style="color:#6b5a22;line-height:1.7;margin-top:12px">Password ভুলে গেলে WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></p></form>
- </div></div>`;return}
+ <button class="mustardbtn" type="submit">Log in</button><br>
+ <a class="lost" href="#" onclick="toggleReset('seller');return false">Password ভুলে গেছেন?</a></form>
+ </div>${resetPanelHTML('seller')}</div>`;return}
  if(me.blocked){app.innerHTML=titleBand('Seller')+`<div class="sellerwrap"><div class="notice" style="margin-top:24px">⛔ আপনার seller account বন্ধ করা হয়েছে। বিস্তারিত জানতে WhatsApp করুন।</div>${sellerNav('')}</div>`;return}
  sub=sub||'dashboard';
  let mine=P.filter(p=>p.sellerPhone==me.phone),sales=sellerSales(me.phone),done=sales.filter(({o})=>o.status=='Completed');
- let head=titleBand('🧑‍🎨 '+esc(me.shop))+`<div class="sellerwrap">${sellerNav('#/seller/'+sub)}`;
+ let head=titleBand('🧑‍🎨 '+esc(me.shop||me.name||'Seller'))+`<div class="sellerwrap">${sellerNav('#/seller/'+sub)}`;
  if(sub=='designs'){app.innerHTML=head+`<div class="atools"><button class="abtn green" onclick="sellerEdit=null;sDraftImg=null;sDraftFile=null;go('#/seller/upload')">➕ নতুন ডিজাইন Upload</button></div>
  ${mine.length?`<table class="atable"><tr><th>ছবি</th><th>নাম</th><th>দাম</th><th>Status</th><th>বিক্রি</th><th>কাজ</th></tr>
  ${mine.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td><td><b>${esc(p.name)}</b><br><small>${esc(p.cat)}</small>${p.status=='rejected'&&p.rejectReason?`<br><small style="color:#a33">কারণ: ${esc(p.rejectReason)}</small>`:''}</td>
@@ -2043,8 +2257,16 @@ function vSeller(sub){
   ${me.payouts.map(x=>`<tr><td>${x.date}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.bkash)}</td><td>${x.status=='Paid'?'<span class="pill appr">✓ পাঠানো হয়েছে</span>':'<span class="pill pend">⏳ অপেক্ষায়</span>'}</td></tr>`).join('')}</table>`:''}
   </div>`;return}
  /* dashboard */
- app.innerHTML=head+`<p style="line-height:1.9;margin-bottom:18px">আসসালামু আলাইকুম <b>${esc(me.name)}</b> — <b>${esc(me.shop)}</b><br>
- <small>মোবাইল: ${esc(me.phone)}${me.bkash?' · bKash: '+esc(me.bkash):''} · বিক্রিতে আপনি পান ${100-commission()}%</small></p>
+ app.innerHTML=head+`${(!me.shop||!me.bkash)?`<div class="apanel" style="max-width:620px;margin-bottom:18px"><h3>🏪 Shop-এর তথ্য বসান</h3>
+ <p style="line-height:1.8;color:#555;margin-bottom:12px">Google দিয়ে login হয়েছে ✓ বিক্রির টাকা পেতে Shop-এর নাম আর bKash নম্বর লাগবে — একবার বসালেই হবে।</p>
+ <form onsubmit="googleSellerProfileSave(event)">
+ <div class="afield"><label>Shop / Brand-এর নাম *</label><input id="gp-shop" required value="${esc(me.shop||'')}" placeholder="যেমন: Rahim Graphics"></div>
+ <div class="afield"><label>bKash নম্বর (টাকা পাঠানো হবে) *</label><input id="gp-bkash" required value="${esc(me.bkash||'')}" placeholder="01XXXXXXXXX"></div>
+ <div class="afield"><label>মোবাইল নম্বর (যোগাযোগের জন্য)</label><input id="gp-phone" value="${esc(me.contactPhone||'')}" placeholder="01XXXXXXXXX"></div>
+ <button class="abtn green" type="submit" style="width:100%;padding:14px">✓ Save করুন</button></form></div>`:''}
+ <p style="line-height:1.9;margin-bottom:18px">আসসালামু আলাইকুম <b>${esc(me.name)}</b>${me.shop?' — <b>'+esc(me.shop)+'</b>':''}<br>
+ <small>${me.email?'Email: '+esc(me.email)+' · ':''}${me.phone&&!String(me.phone).startsWith('g:')?'মোবাইল: '+esc(me.phone)+' · ':''}${me.bkash?'bKash: '+esc(me.bkash)+' · ':''}বিক্রিতে আপনি পান ${100-commission()}%</small></p>
+ ${accountSettingsHTML('seller',me)}
  <div class="acards">
  <div class="acard"><b>${mine.filter(p=>p.status=='approved'||!p.status).length}</b>Live ডিজাইন</div>
  <div class="acard"><b>${mine.filter(p=>p.status=='pending').length}</b>Approve বাকি</div>
@@ -2059,25 +2281,22 @@ function vSeller(sub){
  ${sales.slice(0,6).map(({o,i})=>`<tr><td><b>#${o.no}</b></td><td>${esc(i.name)}</td><td><b>${money(i.sellerEarn!=null?i.sellerEarn:sellerShare(i.price*i.qty))}</b></td><td>${statusPill(o.status)}</td></tr>`).join('')}</table>`
  :'<div class="notice">এখনো বিক্রি হয়নি।</div>'}</div>`}
 async function sellerRegister(e){e.preventDefault();
- let phone=$('#sr-phone').value.trim();
- if(sellerByPhone(phone)){toast('⚠ এই মোবাইল দিয়ে আগেই seller account আছে — Login করুন');return}
- let x={name:$('#sr-name').value.trim(),shop:$('#sr-shop').value.trim(),phone,bkash:$('#sr-bkash').value.trim(),pass:$('#sr-pass').value,joined:new Date().toLocaleDateString('bn-BD'),payouts:[]};
- if(serverUrl()){try{let j=await serverCall('/seller/register',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({phone,password:x.pass,name:x.name,shop:x.shop,bkash:x.bkash})});
-   localStorage.td_seller_token=j.token}
-  catch(err){toast('⚠ '+err.message);return}}
- sellers.push(x);sellerPhone=phone;save();toast('🎉 Seller account তৈরি হয়েছে! এখন ডিজাইন upload করুন');go('#/seller/upload')}
+ let phone=$('#sr-phone').value.trim(),email=$('#sr-email').value.trim().toLowerCase();
+ let x={name:$('#sr-name').value.trim(),shop:$('#sr-shop').value.trim(),phone,contactPhone:phone,
+  email,bkash:$('#sr-bkash').value.trim(),hasPassword:true,
+  joined:new Date().toLocaleDateString('bn-BD'),payouts:[]};
+ try{let j=await serverCall('/seller/register',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({phone,email,password:$('#sr-pass').value,name:x.name,shop:x.shop,bkash:x.bkash})});
+  localStorage.td_seller_token=j.token;x.phone=j.acct;x.email=j.email}
+ catch(err){toast('⚠ '+err.message);return}
+ sellers.push(x);sellerPhone=x.phone;save();
+ toast('🎉 Seller account তৈরি হয়েছে! এখন ডিজাইন upload করুন');go('#/seller/upload')}
 async function sellerLogin(e){e.preventDefault();
- let phone=$('#sl-phone').value.trim(),pass=$('#sl-pass').value;
- let x=sellerByPhone(phone);
- if(serverUrl()){
-  try{let j=await serverCall('/seller/login',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({phone,password:pass})});
-   localStorage.td_seller_token=j.token;
-   if(!x){x={name:j.name||'',shop:j.shop||'',phone,bkash:'',pass,joined:new Date().toLocaleDateString('bn-BD'),payouts:[]};sellers.push(x)}}
-  catch(err){toast('⚠ '+err.message);return}}
- else if(!x||x.pass!=pass){toast('ভুল মোবাইল নম্বর বা password');return}
- sellerPhone=phone;save();toast('লগইন হয়েছে ✓');go('#/seller/dashboard')}
+ let ident=$('#sl-id').value.trim(),pass=$('#sl-pass').value;
+ try{let j=await serverCall('/seller/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({identifier:ident,password:pass})});
+  applySession(j,'seller','লগইন হয়েছে ✓')}
+ catch(err){toast('⚠ '+err.message)}}
 function sellerLogout(){sellerPhone='';localStorage.removeItem('td_seller_token');save();toast('লগআউট হয়েছে');go('#/become-seller')}
 function sFileInfoHTML(p){let f=sDraftFile?{name:sDraftFile.name,size:sDraftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
@@ -2125,7 +2344,7 @@ function sellerPayoutReq(e){e.preventDefault();let me=meSeller();if(!me)return;
  me.bkash=$('#sp-bkash').value.trim();me.payouts=me.payouts||[];
  me.payouts.unshift({date:new Date().toLocaleDateString('bn-BD'),amount:amt,bkash:me.bkash,status:'Requested'});
  save();toast('💸 Payout request পাঠানো হয়েছে');
- window.open('https://wa.me/'+WA+'?text='+encodeURIComponent('আমি '+me.shop+' ('+me.phone+') — payout চাই: '+money(amt)+' · bKash: '+me.bkash),'_blank');
+ window.open('https://wa.me/'+WA+'?text='+encodeURIComponent('আমি '+me.shop+' ('+(me.contactPhone||me.email||me.phone)+') — payout চাই: '+money(amt)+' · bKash: '+me.bkash),'_blank');
  vSeller('payout')}
 /* admin: seller approve / reject / list / payout */
 function adminSellersHTML(){
@@ -2397,7 +2616,7 @@ else if(path=='/become-seller')vSeller('');
 else if(path.startsWith('/seller/'))vSeller(path.split('/')[2]);
 else if(path=='/admin')vAdmin();
 else vHome();
-scrollTo(0,0);badge()}
+scrollTo(0,0);badge();renderGoogleButtons()}
 addEventListener('hashchange',()=>route());
 
 /* ===== v5 interaction layer ===== */
