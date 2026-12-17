@@ -1071,7 +1071,7 @@ app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><form class="co" ons
 <div class="field"><label>আপনার নাম *</label><input id="co-name" required value="${user?esc(user.name):''}"></div>
 <div class="field"><label>সম্পূর্ণ ঠিকানা *</label><input id="co-addr" required value="${user&&user.addr?esc(user.addr):''}"></div>
 <div class="field"><label>মোবাইল নম্বর *</label><input id="co-phone" required pattern="[0-9+ -]{11,15}" value="${user?esc(user.phone):''}"></div>
-${user?'':`<div class="field"><label>Create account password</label><input id="co-pass" type="password" placeholder="অ্যাকাউন্ট খুলতে পাসওয়ার্ড দিন (ঐচ্ছিক)"></div>`}
+${user?'':`<div class="field"><label>Account password (automatic পেমেন্ট যাচাই + Download-এর জন্য)</label><input id="co-pass" type="password" placeholder="নতুন হলে পাসওয়ার্ড দিন — account খুলে যাবে"></div>`}
 <h3>Additional information</h3>
 <div class="field"><label>Order notes (optional)</label><textarea id="co-note" rows="3"></textarea></div></div>
 <div class="orderbox"><h3>Your order</h3>
@@ -1079,24 +1079,90 @@ ${user?'':`<div class="field"><label>Create account password</label><input id="c
 ${cart.map(i=>`<tr><td>${prod(i.id).name} <b>× ${i.qty}</b></td><td>${money(prod(i.id).price*i.qty)}</td></tr>`).join('')}
 <tr><td>Subtotal</td><td>${money(cartTotal())}</td></tr>
 <tr><td><b>Total</b></td><td><b>${money(cartTotal())}</b></td></tr></table>
-<div class="pay"><label><input type="radio" name="pay" checked> bKash / Nagad / Rocket যে কোন একটিতে টাকা পাঠান</label>
+<div class="pay"><label><input type="radio" name="pay" checked> bKash Send Money — পেমেন্ট <b>নিজে নিজে যাচাই</b> হবে (automatic)</label>
 ${[['bKash',S.bkash],['Nagad',S.nagad],['Rocket',S.rocket]].filter(x=>x[1]).map(x=>`<div class="paynum"><span>${x[0]}:</span> ${esc(x[1])}<button type="button" onclick="copyNum('${esc(x[1])}')">Copy</button></div>`).join('')||'<p style="margin:8px 0">পেমেন্ট নম্বর WhatsApp-এ জানানো হবে।</p>'}
 <b>পেমেন্ট করার নিয়ম:</b><ol style="margin:8px 0 0 20px">
-<li>উপরের যে কোনো নম্বরে Send Money করে ঠিক <b>${money(cartTotal())}</b> পাঠান।</li>
-<li>পেমেন্ট শেষে WhatsApp-এ স্ক্রিনশট পাঠান, যাচাই হলেই ডাউনলোড খুলে যাবে।</li>
-<li>সমস্যা হলে WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></li></ol></div>
+<li>উপরের <b>bKash</b> নম্বরে <b>Send Money</b> করে ঠিক <b>${money(cartTotal())}</b> পাঠান — টাকার অঙ্ক হুবহু মিলতে হবে।</li>
+<li>bKash SMS-এ আসা <b>TrxID</b> নিচের ঘরে বসান। এখন না পারলে order-এর পর <b>My Account → Orders</b> থেকেও দেওয়া যাবে।</li>
+<li>টাকা পৌঁছালেই order <b>নিজে নিজে Completed</b> হয়ে Download খুলে যাবে — admin-এর অপেক্ষা বা স্ক্রিনশট লাগবে না।</li>
+<li>Nagad/Rocket-এ পাঠালে automatic হবে না — স্ক্রিনশট WhatsApp-এ পাঠাতে হবে: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></li></ol>
+<div class="field" style="margin-top:14px"><label>bKash TrxID (পেমেন্ট করে থাকলে এখানে বসান)</label><input id="co-trxid" placeholder="যেমন: 9AB2C3D4EF" autocomplete="off" style="text-transform:uppercase"></div></div>
 <button class="bigbtn" type="submit">Place order</button></div></form></div>`}
-function placeOrder(e){e.preventDefault();
-let o={no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,fileId:pr.githubFileId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',status:'Processing'};
+async function placeOrder(e){e.preventDefault();
+let trxEl=document.getElementById('co-trxid');
+let o={no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,fileId:pr.githubFileId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
 orders.unshift(o);
 let pass=document.getElementById('co-pass');
-if(!user&&pass&&pass.value){user={name:o.name,phone:o.phone,addr:o.addr};buyerServerAuth(o.phone,pass.value,o.name,true)}else if(user)user.addr=o.addr;
+if(!user&&pass&&pass.value){user={name:o.name,phone:o.phone,addr:o.addr};await buyerServerAuth(o.phone,pass.value,o.name,true)}else if(user)user.addr=o.addr;
+/* Automatic bKash যাচাইয়ের জন্য order server-এও জমা হয়; buyer TrxID দিলে আর
+   admin-এর ফোনে আসল bKash SMS পৌঁছালে অঙ্ক মিললেই order নিজে Completed হবে। */
+let payState='';
+if(serverUrl()&&buyerToken()){
+ try{let j=await serverCall('/order/create',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+buyerToken()},
+  body:JSON.stringify({total:o.total,name:o.name,trxId:o.trxId,items:o.items})});
+  o.serverOrderId=j.orderId;payState=j.paymentState||'';
+  if(j.status=='completed')o.status='Completed';
+  if(j.paymentError)o.paymentError=j.paymentError}
+ catch(err){payState='server-error'}}
 cart=[];save();
-app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><div class="notice">✓ ধন্যবাদ! আপনার অর্ডার পাওয়া গেছে।</div>
-<p style="line-height:2">Order number: <b>#${o.no}</b><br>Date: ${o.date}<br>Total: <b>${money(o.total)}</b><br>Payment method: bKash / Nagad / Rocket<br>
-পেমেন্ট যাচাই হলেই ডাউনলোড খুলে যাবে। WhatsApp: <a href="https://wa.me/${WA}?text=${encodeURIComponent('আমার অর্ডার #'+o.no+' — পেমেন্ট পাঠিয়েছি')}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></p>
+let done=o.status=='Completed';
+app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><div class="notice">${done?'✅ পেমেন্ট যাচাই হয়েছে — আপনার Download খুলে গেছে!':'✓ ধন্যবাদ! আপনার অর্ডার পাওয়া গেছে।'}</div>
+<p style="line-height:2">Order number: <b>#${o.no}</b><br>Date: ${o.date}<br>Total: <b>${money(o.total)}</b><br>Payment method: bKash${o.trxId?' · TrxID: <b>'+esc(o.trxId)+'</b>':''}<br></p>
+<div id="paywait" data-no="${o.no}">${done
+ ?'<button class="bigbtn" style="max-width:320px" onclick="go(\'#/my-account/downloads\')">⬇ আমার Download খুলুন</button>'
+ :o.serverOrderId
+  ?`<div class="notice">⏳ <b>পেমেন্ট যাচাই চলছে…</b><br>${o.trxId?'TrxID পাওয়া গেছে। টাকা পৌঁছালেই এই page-এই জানিয়ে দেওয়া হবে, Download নিজে খুলে যাবে।':'bKash-এ ঠিক <b>'+money(o.total)+'</b> Send Money করে SMS-এর TrxID এখানে বসান — টাকা পৌঁছালেই Download নিজে খুলে যাবে।'}<br><small>Net বন্ধ থাকলে একটু দেরি হতে পারে; পরে My Account → Orders-এও অবস্থা দেখা যাবে।</small>
+   ${o.trxId?'':trxBoxHTML(o)}</div>`
+  :`<p style="line-height:2">পেমেন্ট যাচাই হলেই ডাউনলোড খুলে যাবে। স্ক্রিনশট WhatsApp-এ পাঠান: <a href="https://wa.me/${WA}?text=${encodeURIComponent('আমার অর্ডার #'+o.no+' — পেমেন্ট পাঠিয়েছি')}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></p>`}
+</div>
 <button class="bigbtn" style="max-width:300px" onclick="go('#/my-account/orders')">আমার অর্ডার দেখুন</button></div>`;
-scrollTo(0,0)}
+scrollTo(0,0);checkPendingOrders()}
+
+/* --- automatic bKash পেমেন্ট: TrxID দেওয়া + অবস্থা নিজে নিজে দেখা --- */
+function trxBoxHTML(o){
+ return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+ <input id="trx-${o.no}" value="${esc(o.trxId||'')}" placeholder="bKash TrxID, যেমন: 9AB2C3D4EF" autocomplete="off"
+  style="flex:1;min-width:200px;padding:12px 14px;border:1.5px solid #D9A400;border-radius:8px;font-family:inherit;font-size:16px;text-transform:uppercase">
+ <button type="button" class="dlbtn" onclick="submitTrx(${o.no})">✓ TrxID জমা দিন</button></div>
+ <small>ঠিক <b>${money(o.total)}</b> Send Money করার পর bKash SMS-এর TrxID বসান — টাকা পৌঁছালেই order নিজে Completed হয়ে Download খুলবে।</small>`}
+async function submitTrx(no){
+ let o=orders.find(x=>x.no==no);if(!o)return;
+ let inp=document.getElementById('trx-'+no);
+ let trx=(inp?inp.value:'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!/^[A-Z0-9]{8,12}$/.test(trx)){toast('⚠ TrxID ঠিক নেই — bKash SMS-এর TrxID হুবহু বসান');return}
+ if(!o.serverOrderId||!buyerToken()){o.trxId=trx;save();toast('TrxID রাখা হয়েছে — যাচাইয়ের জন্য WhatsApp-এও জানান');return}
+ try{let j=await serverCall('/order/payment',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+buyerToken()},
+   body:JSON.stringify({orderId:o.serverOrderId,trxId:trx})});
+  o.trxId=trx;o.paymentError=j.paymentError||'';
+  if(j.status=='completed'){o.status='Completed';save();toast('✅ পেমেন্ট যাচাই হয়েছে — Download খুলেছে!');payDoneUI(o);if(location.hash.startsWith('#/my-account'))route();return}
+  save();
+  if(j.paymentState=='amount-mismatch')toast('⚠ টাকার অঙ্ক মেলেনি — ঠিক '+money(o.total)+' পাঠাতে হবে');
+  else if(j.paymentState=='trx-used')toast('⚠ এই TrxID আগেই ব্যবহার হয়েছে');
+  else toast('⏳ TrxID পাওয়া গেছে — টাকা পৌঁছালেই নিজে Completed হবে');
+  checkPendingOrders()}
+ catch(err){toast('⚠ '+err.message)}}
+function payDoneUI(o){
+ let w=document.getElementById('paywait');
+ if(w&&+w.dataset.no==o.no)w.innerHTML='<div class="notice">✅ <b>পেমেন্ট যাচাই হয়েছে — Download খুলে গেছে!</b></div><button class="bigbtn" style="max-width:320px" onclick="go(\'#/my-account/downloads\')">⬇ আমার Download খুলুন</button>'}
+let _payChecking=false;
+async function checkPendingOrders(){
+ if(_payChecking||!serverUrl()||!buyerToken())return;
+ let pend=orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled');
+ if(!pend.length)return;
+ _payChecking=true;
+ try{for(let o of pend){
+   try{let j=await serverCall('/order/status?orderId='+encodeURIComponent(o.serverOrderId),
+     {headers:{'Authorization':'Bearer '+buyerToken()}});
+    if(j.paymentError&&j.paymentError!=o.paymentError){o.paymentError=j.paymentError;save()}
+    if(j.status=='completed'&&o.status!='Completed'){
+     o.status='Completed';o.autoPaid=j.paidVia=='bkash-auto';save();
+     toast('✅ অর্ডার #'+o.no+' পেমেন্ট যাচাই হয়েছে — Download খুলেছে!');
+     payDoneUI(o);
+     if(location.hash.startsWith('#/my-account'))route()}}
+   catch(e){}}}
+ finally{_payChecking=false}}
+setInterval(checkPendingOrders,8000);
 
 function acctShell(cur,inner){
 const items=[['Dashboard','#/my-account'],['Orders','#/my-account/orders'],['Downloads','#/my-account/downloads'],['Addresses','#/my-account/addresses'],['Account details','#/my-account/details'],['🧑‍🎨 Seller','#/become-seller']];
@@ -1105,6 +1171,7 @@ app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="acct">
 <div>${inner}</div></div></div>`}
 function logout(){user=null;localStorage.removeItem('td_buyer_token');save();toast('লগআউট হয়েছে');go('#/my-account');route()}
 function vAccount(sub){
+checkPendingOrders();
 if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="loginwrap">
 <form class="col" onsubmit="login(event)"><h3>Login</h3>
 <div class="field"><label>মোবাইল নম্বর *</label><input id="li-phone" required></div>
@@ -1118,10 +1185,12 @@ if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page"><div cla
 <div class="field"><label>Password *</label><input id="rg-pass" type="password" required></div>
 <p style="color:#6b5a22;line-height:1.7;margin-bottom:8px">আপনার তথ্য শুধু অর্ডার প্রক্রিয়াকরণে ব্যবহৃত হবে।</p>
 <button class="mustardbtn" type="submit">Register</button></form></div></div>`;return}
-if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small></td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status}</span></td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`:'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
+if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}</td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status}</span>${o.status=='Completed'&&o.autoPaid?'<br><small>✅ bKash automatic যাচাই</small>':''}</td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`
+ +orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled').map(o=>`<div class="notice" style="margin-top:16px">⏳ <b>Order #${o.no}</b> — ${o.trxId?'TrxID জমা আছে, টাকা পৌঁছালেই নিজে Completed হবে।':'bKash পেমেন্টের TrxID বসান, টাকা পৌঁছালেই নিজে Completed হবে।'}${o.paymentError=='amount-mismatch'?'<br><b style="color:#a33">⚠ টাকার অঙ্ক মেলেনি — ঠিক '+money(o.total)+' পাঠাতে হবে।</b>':o.paymentError=='trx-used'?'<br><b style="color:#a33">⚠ এই TrxID আগেই ব্যবহার হয়েছে।</b>':''}${trxBoxHTML(o)}</div>`).join('')
+ :'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
 else if(sub=='downloads')acctShell('#/my-account/downloads',orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
 ?`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${i.id||0},'${esc(i.name).replace(/'/g,'')}')">⬇ Download</button></div>`
-:`<div class="notice">⏳ <b>${esc(i.name)}</b> — পেমেন্ট যাচাইয়ের পর ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small></div>`).join(''):'<div class="notice">No downloads available yet.</div>');
+:`<div class="notice">⏳ <b>${esc(i.name)}</b> — bKash পেমেন্ট যাচাই হলেই ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small>${o.serverOrderId&&o.status!='Cancelled'?'<br><a href="#/my-account/orders" style="color:#075E26;font-weight:700">Orders-এ TrxID দিন / অবস্থা দেখুন →</a>':''}</div>`).join(''):'<div class="notice">No downloads available yet.</div>');
 else if(sub=='addresses')acctShell('#/my-account/addresses',`<p style="line-height:1.8">Checkout-এ এই ঠিকানাই ব্যবহার হবে।</p><h3 style="margin:16px 0 8px;font-family:'Baloo Da 2';color:#11113D">Billing address</h3><p>${user.name}<br>${user.phone}</p>`);
 else if(sub=='details')acctShell('#/my-account/details',`<form onsubmit="event.preventDefault();user.name=document.getElementById('d-name').value;save();toast('তথ্য সংরক্ষিত হয়েছে')"><div class="field"><label>আপনার নাম</label><input id="d-name" value="${esc(user.name)}"></div><div class="field"><label>মোবাইল নম্বর</label><input value="${esc(user.phone)}" disabled></div><button class="mustardbtn" type="submit">Save changes</button></form>`);
 else acctShell('#/my-account',`<p style="line-height:1.9">Hello <b>${user.name}</b> (not ${user.name}? <a href="#" onclick="logout();return false" style="color:#9A5B00;font-weight:700">Log out</a>)<br><br>
@@ -1420,7 +1489,7 @@ function tdChatContext(){
   +'এখনকার ডিজাইন ও দাম (শুধু এগুলোই বলবে, তালিকার বাইরে কোনো ডিজাইন বা দাম বানিয়ে বলবে না):\n'+items+'\n'
   +'অর্ডারের নিয়ম: পছন্দের ডিজাইনে Buy Now চাপুন বা Cart-এ নিয়ে Checkout করুন, নাম/মোবাইল/ঠিকানা দিন, '
   +(pays?'পেমেন্ট করুন ('+pays+'), ':'পেমেন্টের নম্বর WhatsApp-এ জানানো হবে, ')
-  +'পেমেন্টের স্ক্রিনশট WhatsApp-এ ('+waLocal+') পাঠান — যাচাই হলেই Download খুলে যাবে (My Account → Downloads)।\n'
+  +'bKash Send Money করে ঠিক অঙ্ক পাঠিয়ে Checkout বা My Account → Orders-এ TrxID বসালে টাকা পৌঁছালেই order নিজে নিজে Completed হয়ে Download খুলে যাবে; Nagad/Rocket হলে স্ক্রিনশট WhatsApp-এ ('+waLocal+') পাঠাতে হবে।\n'
   +'Seller হতে চাইলে: site-এর "Become a Seller" থেকে ফ্রি account খুলে ডিজাইন upload করা যায়; বিক্রি হলে seller পায় '+(100-commission())+'%, shop রাখে '+commission()+'%, টাকা bKash-এ দেওয়া হয়।\n'
   +'কাস্টম ডিজাইন, ছাপা (print), ডেলিভারি বা দরদামের বিষয়ে নিজে দাম/সময়ের প্রতিশ্রুতি দেবে না — WhatsApp-এ ('+waLocal+') কথা বলতে বলবে।\n'
   +'ডিজাইন, ছাপা, ইসলামিক বা সাধারণ জ্ঞানের প্রশ্নেও সাহায্য করবে। ক্ষতিকর/অবৈধ কিছুতে সাহায্য করবে না, ভদ্রভাবে না বলবে। '
@@ -1448,11 +1517,11 @@ function tdChatIntent(raw){
  /* Payment */
  if(has('পেমেন্ট','payment','বিকাশ','bkash','নগদ','nagad','রকেট','rocket','টাকা পাঠা','টাকা দিব','টাকা দেব'))
   return{text:'💳 **পেমেন্টের নিয়ম**\n'+(pays?'এই নম্বরে টাকা পাঠান:\n'+pays+'\n':'পেমেন্টের নম্বর Checkout page-এ দেখাবে, না থাকলে WhatsApp-এ জানানো হবে।\n')
-   +'• টাকা পাঠিয়ে **স্ক্রিনশট WhatsApp-এ** পাঠান — যাচাই হলেই অর্ডার Completed হয়ে Download খুলবে।\n• ⚠ আপনার PIN, OTP বা password কখনো কাউকে দেবেন না — আমরাও চাইবো না।',
+   +'• **bKash**-এ ঠিক অঙ্ক Send Money করে Checkout বা My Account → Orders-এ **TrxID** বসান — টাকা পৌঁছালেই অর্ডার **নিজে নিজে Completed** হয়ে Download খুলবে, স্ক্রিনশট লাগবে না।\n• Nagad/Rocket হলে স্ক্রিনশট WhatsApp-এ পাঠান।\n• ⚠ আপনার PIN, OTP বা password কখনো কাউকে দেবেন না — আমরাও চাইবো না।',
    acts:[{label:'🧾 Checkout',href:'#/checkout'},wa,{label:'🛒 Cart',href:'#/cart',cls:'alt'}]};
  /* Order / কেনা */
  if(has('অর্ডার','order','কিনতে','কিনব','কিনবো','buy','কীভাবে পাব','কিভাবে পাব'))
-  return{text:'🛍️ **অর্ডারের নিয়ম**\n১. পছন্দের ডিজাইন বেছে **Buy Now** চাপুন, অথবা Cart-এ নিয়ে **Checkout** করুন।\n২. নাম, মোবাইল আর ঠিকানা দিন।\n৩. bKash/Nagad/Rocket-এ পেমেন্ট করে স্ক্রিনশট WhatsApp-এ পাঠান।\n৪. যাচাই হলেই **My Account → Downloads**-এ ফাইল খুলে যাবে।\nডিজাইনগুলো editable — নাম, তারিখ, লেখা নিজে বদলাতে পারবেন।',
+  return{text:'🛍️ **অর্ডারের নিয়ম**\n১. পছন্দের ডিজাইন বেছে **Buy Now** চাপুন, অথবা Cart-এ নিয়ে **Checkout** করুন।\n২. নাম, মোবাইল আর ঠিকানা দিন।\n৩. bKash-এ ঠিক অঙ্ক Send Money করে TrxID বসান (Nagad/Rocket হলে স্ক্রিনশট WhatsApp-এ)।\n৪. টাকা পৌঁছালেই নিজে নিজে যাচাই হয়ে **My Account → Downloads**-এ ফাইল খুলে যাবে।\nডিজাইনগুলো editable — নাম, তারিখ, লেখা নিজে বদলাতে পারবেন।',
    acts:[{label:'▦ সব ডিজাইন দেখুন',href:'#/shop'},{label:'🛒 Cart',href:'#/cart',cls:'alt'},{label:'🧾 Checkout',href:'#/checkout',cls:'alt'},wa]};
  /* Cart */
  if(has('কার্ট','cart','ঝুড়ি'))
@@ -1660,14 +1729,14 @@ ${(draftImg||(p&&p.img))?'<button type="button" class="abtn red" onclick="draftI
 </div></div></div></form>`}
 if(adminTab=='orders')inner=`<h2>Orders (${orders.length})</h2>
 <div class="atools"><button class="abtn ghost" onclick="exportCSV('orders')">⬇ CSV Export</button></div>
-<div class="help">💡 পেমেন্ট পেলে status <b>Completed</b> করুন — ক্রেতার My Account → Downloads-এ Download বাটন খুলবে।</div>
+<div class="help">💡 <b>bKash পেমেন্ট নিজে নিজে যাচাই হয়:</b> buyer TrxID দিলে আর আপনার ফোনে আসল bKash SMS পৌঁছালে (SMS app চালু থাকলে) অঙ্ক মিললেই order automatic Completed হয়ে Download খুলবে। Nagad/Rocket বা সমস্যা হলে নিচে হাতে status <b>Completed</b> করুন।</div>
 <table class="atable"><tr><th>Order</th><th>গ্রাহক</th><th>ডিজাইন</th><th>Total</th><th>Status</th><th>কাজ</th></tr>
-${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small></td>
+${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}${o.autoPaid?'<br><small>✅ automatic</small>':''}</td>
 <td>${esc(o.name)}<br><small>${esc(o.phone)}</small>${o.addr?`<br><small>${esc(o.addr)}</small>`:''}${o.note?`<br><small>📝 ${esc(o.note)}</small>`:''}</td>
 <td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td><b>${money(o.total)}</b></td>
 <td><select class="ostatus" onchange="orderStatus(${o.no},this.value)">${['Processing','On hold','Completed','Cancelled'].map(s=>`<option ${o.status==s?'selected':''}>${s}</option>`).join('')}</select></td>
 <td style="white-space:nowrap"><a class="abtn green" style="display:inline-block" target="_blank" href="https://wa.me/${o.phone.replace(/[^0-9]/g,'').replace(/^0/,'880')}?text=${encodeURIComponent('আসসালামু আলাইকুম, আপনার অর্ডার #'+o.no+' সম্পর্কে')}">💬 WhatsApp</a>
-<button class="abtn red" onclick="delOrder(${o.no})">🗑</button></td></tr>`).join('')||'<tr><td colspan="6">অর্ডার নেই</td></tr>'}</table>`;
+<button class="abtn red" onclick="delOrder(${o.no})">🗑</button></td></tr>`).join('')||'<tr><td colspan="6">অর্ডার নেই</td></tr>'}</table><div class="apanel" style="margin-top:22px"><h3>☁ Server Order (buyer-দের আসল order)</h3><p style="color:#666;line-height:1.7">Buyer অন্য ফোন থেকে order করলে এখানে দেখা যাবে। bKash automatic যাচাই হলে status নিজে <b>completed</b> হবে; দরকার হলে হাতেও Completed/বন্ধ করা যাবে।</p><button type="button" class="abtn green" onclick="loadServerOrders()">☁ Server Order দেখুন</button><div id="serverorders" style="margin-top:12px"></div></div>`;
 if(adminTab=='users')inner=`<h2>Users</h2><table class="atable"><tr><th>Name</th><th>মোবাইল</th><th>Role</th></tr>
 <tr><td>admin</td><td>—</td><td><span class="pill on">Administrator</span></td></tr>
 ${user?`<tr><td>${esc(user.name)}</td><td>${esc(user.phone)}</td><td>Customer</td></tr>`:''}
@@ -1686,6 +1755,8 @@ if(adminTab=='settings')inner=`<h2>Settings</h2><form onsubmit="saveSettings(eve
 <small>Server চালু হলে seller-এর ZIP GitHub অথবা Cloudflare storage-এ যাবে — একটা ভরে গেলে/সমস্যা হলে নিজে নিজে অন্যটায় যাবে, দুটোই চলবে। Admin order Completed (অনুমতি) দিলেই ক্রেতা My Account → Downloads থেকে সরাসরি download পাবে — কোনো code লাগবে না। এখানে শুধু server-এর link বসাবেন, token/key কখনো নয় — ভুল করে token বসালে site নিজে মুছে আসল link বসিয়ে নেবে। খালি রাখলেও আসল server-ই চলবে।</small></div>
 <div class="afield"><label>🔐 Server Admin Key (শুধু admin, একবার বসান)</label><input id="s-adminkey" type="password" autocomplete="off" placeholder="${adminKey()?'•••••••• key বসানো আছে — বদলাতে নতুন key বসান':'Server বসানোর সময়ের ADMIN_KEY এখানে বসান'}">
 <small>এটা শুধু এই browser-এ থাকে, backup-এ যায় না। একবার বসালেই approve / order Completed-এর অনুমতি / storage দেখা — সব নীরবে হবে। <b>Seller upload-এ admin key লাগে না</b> (seller login-ই যথেষ্ট), আর <b>buyer download-এ কোনো code লাগে না</b>।</small></div>
+<div class="afield"><label>📱 Automatic bKash পেমেন্ট (SMS app)</label>
+<small style="display:block;line-height:1.8">আপনার ফোনে <b>তামাদ্দুন SMS</b> app বসিয়ে server link আর secret key (Cloudflare-এর <b>SMS_SECRET</b>) বসিয়ে রাখুন। Buyer bKash Send Money করে TrxID দিলে, আপনার ফোনে আসা <b>original bKash SMS</b> app server-এ পাঠাবে; TrxID আর টাকার অঙ্ক হুবহু মিললেই order <b>নিজে নিজে Completed</b> হয়ে buyer-এর Download খুলবে। Net বন্ধ থাকলে SMS app-এ জমে থাকবে, net এলেই পাঠিয়ে দেবে। ভুয়া SMS চলবে না — শুধু আসল bKash sender (bKash / 16247), এক TrxID একবারই।</small></div>
 <div class="afield"><label>✨ Gemini API Key (নাম/description generate ও AI chat-এর জন্য)</label><input id="s-gemini" type="password" autocomplete="off" placeholder="${geminiKey()?'•••••••• key বসানো আছে — বদলাতে নতুন key বসান':'আপনার Gemini API Key এখানে বসান'}">
 <small>Key শুধু এই browser-এ থাকে — site-এর code, backup file বা server-এ যায় না। ফ্রি key পাওয়া যায় Google AI Studio থেকে।</small></div>
 <div class="afield"><label>Gemini Model</label><select id="s-gemini-model">${GEMINI_MODELS.map(m=>`<option ${geminiModel()==m?'selected':''}>${m}</option>`).join('')}</select>
@@ -1718,7 +1789,7 @@ app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</
 ${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null}vAdmin();return false">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
 <div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${inner}</div></div>`;
-bindDrops();checkServerStatus()}
+bindDrops();checkServerStatus();if(adminTab=='orders')loadServerOrders()}
 function fileInfoHTML(p){
  let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
@@ -1779,8 +1850,33 @@ function dupProduct(id){let p=prod(id),c={...p,id:Date.now(),name:p.name+' (Copy
 async function removeFile(id){let p=prod(id);await idbDel(id);delete p.fileName;delete p.fileSize;save();vAdmin();toast('ফাইল সরানো হয়েছে')}
 async function delProduct(id){let p=prod(id);if(!confirm('“'+p.name+'” মুছে ফেলবেন?'))return;
  P=P.filter(x=>x.id!=id);cart=cart.filter(i=>i.id!=id);await idbDel(id);save();vAdmin();toast('মুছে ফেলা হয়েছে')}
+async function loadServerOrders(){
+ let box=document.getElementById('serverorders');if(!box)return;
+ if(needAdminKey()){box.innerHTML='<p style="color:#a33">আগে Settings-এ একবার Server Admin Key বসিয়ে Save করুন।</p>';return}
+ box.innerHTML='<p>আসছে…</p>';
+ try{let j=await serverCall('/admin/orders',{headers:{'X-Admin-Key':adminKey()}});
+  box.innerHTML=j.orders.length?`<table class="atable"><tr><th>Order</th><th>ক্রেতা</th><th>ডিজাইন</th><th>Total</th><th>TrxID</th><th>Status</th><th>কাজ</th></tr>
+  ${j.orders.map(o=>`<tr><td><b>${esc(o.orderId)}</b><br><small>${esc((o.created||'').slice(0,10))}</small></td>
+  <td>${esc(o.name||'গ্রাহক')}<br><small>${esc(o.phone)}</small></td>
+  <td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td><b>${money(o.total)}</b></td>
+  <td>${o.trxId?esc(o.trxId):'<small>দেওয়া হয়নি</small>'}${o.paymentError?'<br><small style="color:#a33">'+(o.paymentError=='amount-mismatch'?'⚠ অঙ্ক মেলেনি':'⚠ TrxID ব্যবহৃত')+'</small>':''}</td>
+  <td><span class="pill ${o.status=='completed'?'done':o.status=='cancelled'?'cancel':'proc'}">${o.status}</span>${o.paidVia=='bkash-auto'?'<br><small>✅ bKash automatic</small>':o.paidVia?'<br><small>'+esc(o.paidVia)+'</small>':''}</td>
+  <td style="white-space:nowrap">${o.status!='completed'?`<button class="abtn green" onclick="serverOrderStatus('${o.orderId}','completed')">✓ Completed</button> `:''}${o.status!='cancelled'?`<button class="abtn red" onclick="serverOrderStatus('${o.orderId}','cancelled')">বন্ধ</button>`:''}</td></tr>`).join('')}</table>`
+  :'<p>Server-এ এখনো কোনো order নেই।</p>'}
+ catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
+async function serverOrderStatus(orderId,status){
+ if(needAdminKey())return;
+ try{await serverCall('/admin/order-status',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify({orderId,status})});
+  toast(status=='completed'?'✓ Completed — ক্রেতার Download খুলেছে':'Order বন্ধ — download অনুমতি বন্ধ');
+  loadServerOrders()}
+ catch(e){toast('⚠ '+e.message)}}
 async function orderStatus(no,st){let o=orders.find(x=>x.no==no);if(!o)return;
  let was=o.status;o.status=st;save();vAdmin();
+ if(o.serverOrderId&&adminKey())serverCall('/admin/order-status',{method:'POST',
+  headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+  body:JSON.stringify({orderId:o.serverOrderId,status:st=='Completed'?'completed':st=='Cancelled'?'cancelled':'pending'})}).catch(()=>{});
  if(st=='Completed'&&was!='Completed'){
   let ok=await grantOrderDownloads(o,true);
   toast(ok?'✓ Completed — ক্রেতার Download খুলেছে, code লাগবে না':'⚠ Completed হয়েছে, কিন্তু server-এ download অনুমতি যায়নি')}
