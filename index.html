@@ -952,14 +952,22 @@ const RAW=[
 ['বিজনেস কার্ড ডিজাইন',99,'কার্ড',5],['ক্যালেন্ডার ডিজাইন',199,'কার্ড',0],['মানি রিসিপ্ট ডিজাইন',85,'কার্ড',5],
 ['রেজাল্ট কার্ড ডিজাইন',95,'কার্ড',0],['বেতন কার্ড ডিজাইন',85,'কার্ড',5],['ক্যাশমেমো ডিজাইন',90,'কার্ড',0],
 ['ডায়েরী কভার ডিজাইন',150,'প্রসপেক্টাস',5],['লোগো ডিজাইন',499,'কার্ড',5],['মাহফিল ব্যানার ডিজাইন',145,'মাহফিল',0]];
-let P=JSON.parse(localStorage.td_products||'null')||RAW.map((x,i)=>({id:i+1,name:x[0],price:x[1],cat:x[2],rating:x[3]}));
+const DEMO=RAW.map((x,i)=>({id:i+1,name:x[0],price:x[1],cat:x[2],rating:x[3],_demo:true,status:'approved'}));
+const _hadLocalProducts=!!localStorage.td_products;
+let LOCAL_P=JSON.parse(localStorage.td_products||'null')||DEMO.map(p=>({...p}));
+let DEMO_HIDDEN=new Set(JSON.parse(localStorage.td_demo_hidden||'[]').map(Number));
+let DEMO_DELETED=new Set(JSON.parse(localStorage.td_demo_deleted||'[]').map(Number));
+if(_hadLocalProducts)DEMO.forEach(d=>{if(!LOCAL_P.some(p=>p.id==d.id)&&!DEMO_HIDDEN.has(d.id))DEMO_DELETED.add(d.id)});
+let P=LOCAL_P;
+let SERVER_P=[],ADMIN_P=null,SELLER_P=null,SELLER_SALES=null,SELLER_PAYOUTS=null,ADMIN_PAYOUTS=null,SERVER_LOADED=false;
+const isDemoId=id=>Number.isInteger(+id)&&+id>=1&&+id<=DEMO.length&&String(id).trim()===String(+id);
 let cart=JSON.parse(localStorage.td_cart||'[]');
 let orders=JSON.parse(localStorage.td_orders||'[]');
 let user=JSON.parse(localStorage.td_user||'null');
 let sellers=JSON.parse(localStorage.td_sellers||'[]');
 let sellerPhone=localStorage.td_seller||'';
 let CATEGORIES=JSON.parse(localStorage.td_categories||'null')||[...new Set(RAW.map(x=>x[2]))];
-CATEGORIES=[...new Set([...CATEGORIES,...P.map(p=>p.cat).filter(Boolean)])];
+CATEGORIES=[...new Set([...CATEGORIES,...LOCAL_P.map(p=>p.cat).filter(Boolean)])];
 const sellerByPhone=ph=>sellers.find(x=>x.phone==ph);
 const meSeller=()=>sellerByPhone(sellerPhone);
 const commission=()=>Math.max(0,Math.min(90,+S.commission||0));
@@ -967,8 +975,9 @@ const sellerShare=amt=>Math.round(amt*(100-commission()))/100;
 const $=s=>document.querySelector(s),app=$('#app');
 const money=n=>n.toFixed(2)+'৳';
 let GG=[];try{GG=JSON.parse(localStorage.td_ggsoma||'[]')}catch(e){GG=[]}
-const prod=id=>P.find(p=>p.id==id)||GG.find(p=>p.id==id);
-const grad=p=>{let c=PAL[Math.abs(+p.id||0)%PAL.length];return `background:linear-gradient(155deg,${c[1]},${c[0]})`};
+const prod=id=>P.find(p=>p.id==id)||(ADMIN_P||[]).find(p=>p.id==id)||(SELLER_P||[]).find(p=>p.id==id)||LOCAL_P.find(p=>p.id==id)||GG.find(p=>p.id==id);
+const grad=p=>{let h=0;for(let ch of String(p.id))h=(h*31+ch.charCodeAt(0))>>>0;let c=PAL[h%PAL.length];return `background:linear-gradient(155deg,${c[1]},${c[0]})`};
+const qid=id=>"'"+String(id).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
 const short=n=>n.replace(' ডিজাইন','').replace(' নমুনা','');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -996,30 +1005,34 @@ const ggCartNote=()=>cart.some(i=>{let p=prod(i.id);return p&&p.ggsoma})?'<div c
 const ggInit=p=>esc((p.name||'G').trim().charAt(0).toUpperCase());
 const ggErr=`onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='flex'"`;
 function ggLogoInner(p,big){return p.img?`<img class="gglogoimg" src="${esc(p.img)}" alt="${esc(p.name)} logo" loading="lazy" ${ggErr}><div class="ggfallback"><div class="gginit" style="color:#11113D;text-shadow:none">${ggInit(p)}</div></div>`:`<div class="ggfallback" style="display:flex"><div class="gginit" style="color:#11113D;text-shadow:none">${ggInit(p)}</div></div>`}
-function thumbHTML(p){if(p.ggsoma)return `<div class="thumb ggthumb" onclick="go('#/product/${p.id}')">${ggLogoInner(p)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div><button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`;return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${p.id}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)} — ${esc(p.cat)} ডিজাইন${kwList(p).length?', '+esc(kwList(p).slice(0,2).join(', ')):''}" loading="lazy">`:p.ggsoma?`<span class="star">💎</span><div class="inner"><div class="gginit">${esc((p.name||'G').trim().charAt(0).toUpperCase())}</div><small>ডিজিটাল সার্ভিস ✦</small></div>`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${p.id}')">👁 Quick View</button></div>`}
+function thumbHTML(p){if(p.ggsoma)return `<div class="thumb ggthumb" onclick="go('#/product/${encodeURIComponent(p.id)}')">${ggLogoInner(p)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div><button class="quick" onclick="event.stopPropagation();go('#/product/${encodeURIComponent(p.id)}')">👁 Quick View</button></div>`;return `<div class="thumb" style="${p.img?'':grad(p)}" onclick="go('#/product/${encodeURIComponent(p.id)}')">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)} — ${esc(p.cat)} ডিজাইন${kwList(p).length?', '+esc(kwList(p).slice(0,2).join(', ')):''}" loading="lazy">`:p.ggsoma?`<span class="star">💎</span><div class="inner"><div class="gginit">${esc((p.name||'G').trim().charAt(0).toUpperCase())}</div><small>ডিজিটাল সার্ভিস ✦</small></div>`:`<span class="star">✦</span><div class="inner"><div class="big">${esc(short(p.name))}</div><small>Tamaddun Design ✦</small></div>`}<button class="quick" onclick="event.stopPropagation();go('#/product/${encodeURIComponent(p.id)}')">👁 Quick View</button></div>`}
 function miniThumb(p,cls){if(p&&p.ggsoma)return `<div class="${cls}" style="background:#fff">${p.img?`<img class="ggmini" src="${esc(p.img)}" alt="${esc(p.name)} logo" loading="lazy" ${ggErr}><span class="ggfallback" style="color:#11113D;font-weight:900">${ggInit(p)}</span>`:`<span style="color:#11113D;font-weight:900">${ggInit(p)}</span>`}</div>`;return `<div class="${cls}" style="${p.img?'':grad(p)}">${p.img?`<img src="${p.img}" alt="">`:'✦'}</div>`}
-const liveP=()=>P.filter(p=>p.active!==false&&(!p.status||p.status=='approved')&&(!p.sellerPhone||!(sellerByPhone(p.sellerPhone)||{}).blocked));
+const liveP=()=>P.filter(p=>p.active!==false&&(!p.status||p.status=='approved'||p.status=='live')&&(!p.sellerPhone||!(sellerByPhone(p.sellerPhone)||{}).blocked));
 function starsHTML(p){if(!p.rating)return'';let r=Math.round(p.rating);return `<div class="stars" title="Rated ${p.rating}.00 out of 5">${'★'.repeat(r)}<span class="off">${'★'.repeat(5-r)}</span></div>`}
-function card(p){return `<article class="card">${thumbHTML(p)}<div class="cbody"><h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
+function card(p){return `<article class="card">${thumbHTML(p)}<div class="cbody"><h3><a href="#/product/${encodeURIComponent(p.id)}">${esc(p.name)}</a></h3>
 <div class="cat">${esc(p.cat)}</div>${p.ggsoma?`<div><span class="ggbadge ${p.stock===0?'out':''}">${p.stock===0?'Stock শেষ':'💎 Automatic delivery'}</span></div>`:''}${p.sellerName?`<div class="sellerby">🧑‍🎨 ${esc(p.sellerName)}</div>`:''}${starsHTML(p)}
 <div class="crow"><span class="price">${p.oldPrice&&p.oldPrice>p.price?`<s style="color:#b08a3e;font-size:13px;font-weight:600">${money(p.oldPrice)}</s> `:''}${money(p.price)}</span>
-<button class="cartbtn" title="Add to cart" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="addCartFx(event,${p.id},this)">🛒</button>
-<button class="buy" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="buyNow(event,${p.id})">${p.ggsoma&&p.stock===0?'Stock শেষ':'Buy Now'}</button></div></div></article>`}
-function save(){try{localStorage.td_cart=JSON.stringify(cart);localStorage.td_orders=JSON.stringify(orders);localStorage.td_user=JSON.stringify(user);localStorage.td_products=JSON.stringify(P);localStorage.td_settings=JSON.stringify(S);localStorage.td_sellers=JSON.stringify(sellers);localStorage.td_seller=sellerPhone;localStorage.td_categories=JSON.stringify(CATS())}catch(e){toast('⚠ জায়গা শেষ — ছবি ছোট করুন বা Backup নিন')}badge()}
+<button class="cartbtn" title="Add to cart" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="addCartFx(event,${qid(p.id)},this)">🛒</button>
+<button class="buy" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="buyNow(event,${qid(p.id)})">${p.ggsoma&&p.stock===0?'Stock শেষ':'Buy Now'}</button></div></div></article>`}
+function save(){try{localStorage.td_cart=JSON.stringify(cart);localStorage.td_orders=JSON.stringify(orders);localStorage.td_user=JSON.stringify(user);localStorage.td_products=JSON.stringify(LOCAL_P);localStorage.td_demo_hidden=JSON.stringify([...DEMO_HIDDEN]);localStorage.td_demo_deleted=JSON.stringify([...DEMO_DELETED]);localStorage.td_settings=JSON.stringify(S);localStorage.td_sellers=JSON.stringify(sellers);localStorage.td_seller=sellerPhone;localStorage.td_categories=JSON.stringify(CATS())}catch(e){toast('⚠ জায়গা শেষ — ছবি ছোট করুন বা Backup নিন')}badge()}
 function badge(){$('#ccount').textContent=cart.reduce((s,i)=>s+i.qty,0)}
-function toast(m){let t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2400)}
+function toast(m,ms){let t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('on'),ms||2400)}
 function go(h){if(location.hash===h)route();else location.hash=h}
 function doSearch(){go('#/shop?q='+encodeURIComponent($('#sinput').value.trim()))}
-const CATS=()=>[...new Set([...CATEGORIES,...P.map(p=>p.cat).filter(Boolean)])];
+const CATS=()=>[...new Set(CATEGORIES.filter(Boolean))];
 function addCategory(name){name=String(name||'').trim();if(!name){toast('⚠ Category-র নাম লিখুন');return null}
  if(CATS().includes(name)){toast('এই category আগেই আছে: '+name);return name}
- CATEGORIES.push(name);save();toast('✓ নতুন category যোগ হয়েছে: '+name);return name}
+ CATEGORIES.push(name);save();toast('✓ নতুন category যোগ হয়েছে: '+name);
+ if(typeof postCategories=='function')postCategories();return name}
 function addCategoryFrom(inputId,selectId){let inp=document.getElementById(inputId);if(!inp)return;
  let name=addCategory(inp.value);if(!name)return;inp.value='';
  let sel=selectId&&document.getElementById(selectId);
  if(sel){if(![...sel.options].some(o=>o.value==name)){let o=document.createElement('option');o.textContent=name;sel.appendChild(o)}sel.value=name}
  let box=document.getElementById('catchips');
- if(box&&![...box.children].some(x=>x.textContent==name)){let s=document.createElement('span');s.className='catchip';s.textContent=name;box.appendChild(s)}}
+ if(box&&![...box.children].some(x=>x.dataset.cat==name)){let s=document.createElement('span');s.className='catchip';s.dataset.cat=name;s.textContent=name+' ';
+  let b=document.createElement('button');b.type='button';b.textContent='✕';b.title='Category মুছুন';
+  b.style.cssText='border:0;background:none;color:#a33;font-weight:900;cursor:pointer;font-size:14px;padding:0 2px';
+  b.onclick=()=>delCategory(name);s.appendChild(b);box.appendChild(s)}}
 function menuHTML(cur){
 const dd=(label,items,href)=>`<div class="mi ${cur===href?'on':''}"><a href="${href}" onclick="return dropTap(event,this)">${label} ▾</a><div class="drop">${items.map(i=>`<a href="${i[1]}">${i[0]}</a>`).join('')}</div></div>`;
 const plain=(label,href)=>`<div class="mi ${cur===href?'on':''}"><a href="${href}">${label}</a></div>`;
@@ -1058,7 +1071,7 @@ ${GG.length?`<div class="wrap section"><h2 style="font-family:'Baloo Da 2';color
 <div class="titems" id="titems">${trendHTML()}</div>
 <div class="tarrows"><button onclick="trendMove(-1)" title="Previous">←</button><button onclick="trendMove(1)" title="Next">→</button></div>
 </div></section>`}
-function trendHTML(){return trendItems().map(p=>`<div class="titem" onclick="go('#/product/${p.id}')">${p.img?`<div class="tc" style="overflow:hidden;padding:0"><img src="${p.img}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="tc" style="${grad(p)}">✦</div>`}<div><b>${esc(p.name)}</b><br><span>${money(p.price)}</span></div></div>`).join('')}
+function trendHTML(){return trendItems().map(p=>`<div class="titem" onclick="go('#/product/${encodeURIComponent(p.id)}')">${p.img?`<div class="tc" style="overflow:hidden;padding:0"><img src="${p.img}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="tc" style="${grad(p)}">✦</div>`}<div><b>${esc(p.name)}</b><br><span>${money(p.price)}</span></div></div>`).join('')}
 function trendMove(d){let n=Math.max(1,liveP().filter(p=>p.rating>=5).length);trendIdx=(trendIdx+d+n)%n;let el=$('#titems');if(!el)return;el.classList.add('fading');setTimeout(()=>{el.innerHTML=trendHTML();el.classList.remove('fading')},260)}
 
 function sortGo(v){let [path,qs]=(location.hash||'#/shop').slice(1).split('?');let u=new URLSearchParams(qs||'');u.set('sort',v);go('#/shop?'+u)}
@@ -1095,21 +1108,21 @@ let hues=[0,40,90,160];
 app.innerHTML=`<div class="pnarrow">
 <div class="crumb"><a href="#/">Home</a> / <a href="#/shop?cat=${encodeURIComponent(p.cat)}">${p.cat}</a> / ${p.name}</div>
 <div class="pwrap">
-<div>${p.ggsoma?`<div class="gmain ggmain"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%">${ggLogoInner(p,true)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div></div></div>`:`<div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${p.id})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>`}
-${p.img?'':`<div class="gthumbs">${hues.map((h,i)=>`<button class="${i==gsel?'on':''}" style="${grad(p)};filter:hue-rotate(${h}deg)" onclick="gsel=${i};vProduct(${p.id})">✦</button>`).join('')}</div>`}</div>
+<div>${p.ggsoma?`<div class="gmain ggmain"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%">${ggLogoInner(p,true)}<div><span class="ggbrand">${esc(p.ggCat||'ডিজিটাল সার্ভিস')}</span></div></div></div>`:`<div class="gmain" style="${p.img?'':grad(p)+';filter:hue-rotate('+hues[gsel]+'deg)'}"><button class="zoom" title="Zoom" onclick="openLB(${qid(p.id)})">🔍</button>${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}">`:`<div class="inner"><div class="big">${esc(short(p.name))}</div><small style="background:#ffffff2e;padding:5px 16px;border-radius:20px;font-weight:700;display:inline-block;margin-top:14px">Tamaddun Design ✦</small></div>`}</div>`}
+${p.img?'':`<div class="gthumbs">${hues.map((h,i)=>`<button class="${i==gsel?'on':''}" style="${grad(p)};filter:hue-rotate(${h}deg)" onclick="gsel=${i};vProduct(${qid(p.id)})">✦</button>`).join('')}</div>`}</div>
 <div class="pinfo"><h1>${esc(p.name)}</h1>${revSummaryHTML(p.id)}
 <div class="price">${money(p.price)}</div><div class="goldrule"></div>
 <p style="line-height:1.85;color:#444">${esc(p.desc||(p.ggsoma?'ডিজিটাল সার্ভিস — পেমেন্ট যাচাই হলেই account/code/link automatic আপনার My Account-এ পৌঁছে যাবে।':'প্রিন্ট-রেডি, সম্পূর্ণ editable ডিজাইন টেমপ্লেট। লেখা, রং ও লেআউট সহজে বদলে সরাসরি প্রেসে পাঠানো যাবে।'))}</p>
 ${p.ggsoma?`<div class="notice" style="margin-top:14px">💎 <b>Delivery automatic</b> — bKash পেমেন্ট যাচাই হলেই account/code/link <b>My Account → Downloads</b>-এ পাবেন। ${p.durationDays?'মেয়াদ: <b>'+p.durationDays+' দিন</b> · ':''}${p.warrantyDays?'Warranty: <b>'+p.warrantyDays+' দিন</b> · ':''}${p.stock===0?'<b style="color:#a33">এখন stock শেষ।</b>':p.stock!=null?'Stock: <b>'+p.stock+'</b>':''}<br>সমস্যা হলে WhatsApp করুন: <a href="https://wa.me/${WA}" target="_blank" style="color:#075E26;font-weight:700">${WA.replace(/^880/,'0')}</a></div>`:''}
 ${p.ggsoma?ggRulesHTML(p):''}
 <div style="margin-top:18px"><span class="qty"><button onclick="qtyCh(-1)">−</button><input id="qty" value="1"><button onclick="qtyCh(1)">+</button></span></div>
-<button class="pbtn add" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="addCartFx(event,${p.id},this,+document.getElementById('qty').value)">Add to cart</button>
-<button class="pbtn now" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="buyNow(event,${p.id},+document.getElementById('qty').value)">${p.ggsoma&&p.stock===0?'Stock শেষ':'Buy Now'}</button>
-<div class="meta">SKU: ${p.ggsoma?'GG-'+esc(p.ggsomaId):'TD-'+(1000+p.id)}<br>${p.sellerName?'Seller: <b>'+esc(p.sellerName)+'</b><br>':''}Category: <a href="#/shop?cat=${encodeURIComponent(p.cat)}" style="color:#9A5B00;font-weight:700">${p.cat}</a><br>${kwList(p).length?'<span class="tagchips">'+kwList(p).map(k=>`<a href="#/shop?q=${encodeURIComponent(k)}">🏷 ${esc(k)}</a>`).join('')+'</span>':''}${p.ggsoma?'ডেলিভারি: Automatic (account/code/link)':p.fileName?'ডাউনলোড ফাইল: '+esc(p.fileName):'ফাইল ফরম্যাট: .ai + .psd + .pdf · CMYK · 300 DPI'}</div>
+<button class="pbtn add" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="addCartFx(event,${qid(p.id)},this,+document.getElementById('qty').value)">Add to cart</button>
+<button class="pbtn now" ${p.ggsoma&&p.stock===0?'disabled':''} onclick="buyNow(event,${qid(p.id)},+document.getElementById('qty').value)">${p.ggsoma&&p.stock===0?'Stock শেষ':'Buy Now'}</button>
+<div class="meta">SKU: ${p.ggsoma?'GG-'+esc(p.ggsomaId):(isDemoId(p.id)?'TD-'+(1000+(+p.id)):'TD-'+esc(p.id))}<br>${p.sellerName?'Seller: <b>'+esc(p.sellerName)+'</b><br>':''}Category: <a href="#/shop?cat=${encodeURIComponent(p.cat)}" style="color:#9A5B00;font-weight:700">${p.cat}</a><br>${kwList(p).length?'<span class="tagchips">'+kwList(p).map(k=>`<a href="#/shop?q=${encodeURIComponent(k)}">🏷 ${esc(k)}</a>`).join('')+'</span>':''}${p.ggsoma?'ডেলিভারি: Automatic (account/code/link)':p.fileName?'ডাউনলোড ফাইল: '+esc(p.fileName):'ফাইল ফরম্যাট: .ai + .psd + .pdf · CMYK · 300 DPI'}</div>
 </div></div>
 <div class="tabs"><div class="tabbtns">
-<button class="${tab=='desc'?'on':''}" onclick="tab='desc';vProduct(${p.id})">Description</button>
-<button id="revtabbtn" class="${tab=='rev'?'on':''}" onclick="tab='rev';vProduct(${p.id})">Reviews (${revCache[p.id]?revCache[p.id].count:0})</button></div>
+<button class="${tab=='desc'?'on':''}" onclick="tab='desc';vProduct(${qid(p.id)})">Description</button>
+<button id="revtabbtn" class="${tab=='rev'?'on':''}" onclick="tab='rev';vProduct(${qid(p.id)})">Reviews (${revCache[p.id]?revCache[p.id].count:0})</button></div>
 <div class="tabpane">${tab=='desc'
 ?p.ggsoma?`<p>${esc(p.desc||p.name)}</p>${ggRulesHTML(p)}`
 :`<p>${esc(p.name)} — মসজিদ, মাদরাসা ও ইসলামিক প্রতিষ্ঠানের জন্য তৈরি প্রফেশনাল প্রিন্ট ডিজাইন।</p><ul style="margin:14px 0 0 20px;line-height:2"><li>সম্পূর্ণ Editable — লেখা, রং, ফন্ট বদলানো যায়</li><li>CMYK কালার মোড, Bleed সহ প্রিন্ট-রেডি</li><li>300 DPI হাই-রেজোলিউশন</li></ul>`
@@ -1121,16 +1134,16 @@ function addCart(id,qty=1){let pr=prod(id);if(pr&&pr.ggsoma&&pr.stock===0){toast
 function buyNow(ev,id,qty=1){addCart(id,qty);let b=ev&&ev.currentTarget;if(b){let t=b.innerHTML;b.innerHTML='<span class="spin"></span>Checkout…';setTimeout(()=>go('#/checkout'),420)}else go('#/checkout')}
 const cartTotal=()=>cart.reduce((s,i)=>s+(prod(i.id)?prod(i.id).price:0)*i.qty,0);
 
-function plainRow(){return `<div class="newstore">New in store</div><div class="plainrow">${liveP().slice(0,4).map(p=>`<div class="plain" onclick="go('#/product/${p.id}')">${thumbHTML(p)}<h3>${esc(p.name)}</h3><div class="pp">${money(p.price)}</div></div>`).join('')}</div>`}
-function vCart(){
+function plainRow(){return `<div class="newstore">New in store</div><div class="plainrow">${liveP().slice(0,4).map(p=>`<div class="plain" onclick="go('#/product/${encodeURIComponent(p.id)}')">${thumbHTML(p)}<h3>${esc(p.name)}</h3><div class="pp">${money(p.price)}</div></div>`).join('')}</div>`}
+function vCart(){cart=cart.filter(i=>prod(i.id));
 if(!cart.length){app.innerHTML=titleBand('Cart')+`<div class="wrap page"><p class="emptycart">Your cart is currently empty!</p>
 <div class="golddots"><i></i><i></i><i></i><i></i><i></i></div>${plainRow()}</div>`;return}
 app.innerHTML=titleBand('Cart')+`<div class="wrap page">
 <table class="cart"><tr><th></th><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
-${cart.map(i=>{let p=prod(i.id);return `<tr><td><button class="remove" onclick="rmCart(${p.id})">×</button></td>
-<td><div style="display:flex;gap:14px;align-items:center">${miniThumb(p,'tthumb')}<a href="#/product/${p.id}" style="font-weight:700">${esc(p.name)}</a></div></td>
+${cart.map(i=>{let p=prod(i.id);return `<tr><td><button class="remove" onclick="rmCart(${qid(p.id)})">×</button></td>
+<td><div style="display:flex;gap:14px;align-items:center">${miniThumb(p,'tthumb')}<a href="#/product/${encodeURIComponent(p.id)}" style="font-weight:700">${esc(p.name)}</a></div></td>
 <td>${money(p.price)}</td>
-<td><span class="qty"><button onclick="chQty(${p.id},-1)">−</button><input value="${i.qty}" readonly><button onclick="chQty(${p.id},1)">+</button></span></td>
+<td><span class="qty"><button onclick="chQty(${qid(p.id)},-1)">−</button><input value="${i.qty}" readonly><button onclick="chQty(${qid(p.id)},1)">+</button></span></td>
 <td><b>${money(p.price*i.qty)}</b></td></tr>`}).join('')}</table>
 ${ggCartNote()}<div class="totals"><h3 style="font-family:'Baloo Da 2';color:#11113D;margin-bottom:8px">Cart totals</h3>
 <div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div>
@@ -1139,7 +1152,7 @@ ${ggCartNote()}<div class="totals"><h3 style="font-family:'Baloo Da 2';color:#11
 function rmCart(id){cart=cart.filter(i=>i.id!=id);save();if(location.hash.startsWith('#/cart'))vCart();toast('কার্ট থেকে সরানো হয়েছে')}
 function chQty(id,d){let it=cart.find(i=>i.id==id);it.qty+=d;if(it.qty<1)cart=cart.filter(i=>i.id!=id);save();vCart()}
 
-function vCheckout(){
+function vCheckout(){cart=cart.filter(i=>prod(i.id));
 if(!cart.length){app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><p class="emptycart">Your cart is currently empty!</p>
 <div class="golddots"><i></i><i></i><i></i><i></i><i></i></div>${plainRow()}</div>`;return}
 app.innerHTML=titleBand('Checkout')+`<div class="wrap page"><form class="co" onsubmit="placeOrder(event)">
@@ -1170,7 +1183,7 @@ let coPass=document.getElementById('co-pass'),coEmail=document.getElementById('c
 if(!user&&coPass&&coPass.value&&!(coEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(coEmail.value.trim()))){
  toast('⚠ Account-এর জন্য ঠিক email দিন — একই email-এর Google দিয়েও পরে ঢুকতে পারবেন');return}
 let trxEl=document.getElementById('co-trxid');
-let o={acct:(user&&user.acct)||'',no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||'',sellerName:pr.sellerName||'',sellerEarn:pr.sellerPhone?sellerShare(pr.price*i.qty):0,commissionPct:commission(),fileId:pr.githubFileId||'',kind:pr.ggsoma?'ggsoma':'design',ggsomaId:pr.ggsomaId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
+let o={acct:(user&&user.acct)||'',no:1000+orders.length+1,date:new Date().toLocaleDateString('bn-BD'),items:cart.map(i=>{let pr=prod(i.id);return{id:i.id,productId:i.id,name:pr.name,qty:i.qty,price:pr.price,sellerPhone:pr.sellerPhone||pr.sellerAcct||'',sellerAcct:pr.sellerAcct||pr.sellerPhone||'',sellerName:pr.sellerName||pr.sellerShop||'',sellerShop:pr.sellerShop||pr.sellerName||'',sellerEarn:(pr.sellerPhone||pr.sellerAcct)?sellerShare(pr.price*i.qty):0,commissionPct:commission(),fileId:pr.fileId||pr.githubFileId||'',kind:pr.ggsoma?'ggsoma':'design',ggsomaId:pr.ggsomaId||''}}),total:cartTotal(),name:$('#co-name').value,phone:$('#co-phone').value,addr:$('#co-addr').value,note:($('#co-note')||{}).value||'',trxId:trxEl?trxEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'',status:'Processing'};
 orders.unshift(o);
 let pass=document.getElementById('co-pass');
 if(!user&&pass&&pass.value){let em=(document.getElementById('co-email')||{}).value||'';
@@ -1205,7 +1218,7 @@ function trxBoxHTML(o){
  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
  <input id="trx-${o.no}" value="${esc(o.trxId||'')}" placeholder="bKash TrxID, যেমন: 9AB2C3D4EF" autocomplete="off"
   style="flex:1;min-width:200px;padding:12px 14px;border:1.5px solid #D9A400;border-radius:8px;font-family:inherit;font-size:16px;text-transform:uppercase">
- <button type="button" class="dlbtn" onclick="submitTrx(${o.no})">✓ TrxID জমা দিন</button></div>
+ <button type="button" class="dlbtn" onclick="submitTrx(${qid(o.no)})">✓ TrxID জমা দিন</button></div>
  <small>ঠিক <b>${money(o.total)}</b> Send Money করার পর bKash SMS-এর TrxID বসান — টাকা পৌঁছালেই order নিজে Completed হয়ে Download খুলবে।</small>`}
 async function submitTrx(no){
  let o=orders.find(x=>x.no==no);if(!o)return;
@@ -1256,7 +1269,7 @@ app.innerHTML=titleBand('My account')+`<div class="wrap page"><div class="acct">
 <div>${inner}</div></div></div>`}
 function logout(){user=null;localStorage.removeItem('td_buyer_token');save();toast('লগআউট হয়েছে');go('#/my-account');route()}
 function vAccount(sub){
-checkPendingOrders();
+checkPendingOrders();if(user&&buyerToken())loadBuyerOrders();
 if(!user){app.innerHTML=titleBand('My account')+`<div class="wrap page">${googleBarHTML('buyer')}<div class="loginwrap">
 <form class="col" onsubmit="login(event)"><h3>Login</h3>
 <div class="field"><label>Email অথবা মোবাইল নম্বর *</label><input id="li-id" required placeholder="you@gmail.com অথবা 01XXXXXXXXX"></div>
@@ -1277,7 +1290,7 @@ if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="ca
  :'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
 else if(sub=='downloads'){acctShell('#/my-account/downloads','<div id="ggdeliveries"></div>'+(orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
 ?i.kind=='ggsoma'?`<div class="notice">💎 <b>${esc(i.name)}</b> <small>(Order #${o.no})</small> — delivery নিচে/উপরে <b>ডিজিটাল সার্ভিস Delivery</b> অংশে দেখুন।</div>`
-:`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${i.id||0},'${esc(i.name).replace(/'/g,'')}')">⬇ Download</button></div>`
+:`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${qid(i.id||0)},'${esc(i.name).replace(/'/g,'')}','${esc(i.fileId||'')}')">⬇ Download</button></div>`
 :`<div class="notice">⏳ <b>${esc(i.name)}</b> — bKash পেমেন্ট যাচাই হলেই ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small>${o.serverOrderId&&o.status!='Cancelled'?'<br><a href="#/my-account/orders" style="color:#075E26;font-weight:700">Orders-এ TrxID দিন / অবস্থা দেখুন →</a>':''}</div>`).join(''):'<div class="notice">No downloads available yet.</div>'));loadMyDeliveries()}
 else if(sub=='addresses')acctShell('#/my-account/addresses',`<p style="line-height:1.8">Checkout-এ এই ঠিকানাই ব্যবহার হবে।</p><h3 style="margin:16px 0 8px;font-family:'Baloo Da 2';color:#11113D">Billing address</h3><p>${esc(user.name)}<br>${esc(user.phone||user.email||'')}</p>`);
 else if(sub=='details')acctShell('#/my-account/details',accountSettingsHTML('buyer',user));
@@ -1362,16 +1375,16 @@ function applySession(j,role,msg,afterReset){
   else{x.name=j.name||x.name;x.shop=j.shop||x.shop;x.bkash=j.bkash||x.bkash;
    x.email=j.email||x.email;x.contactPhone=j.phone||x.contactPhone||'';
    if(x.phone!=j.acct){/* একই account: পুরনো local ডিজাইনও এই পরিচয়ে আসবে */
-    P.forEach(p=>{if(p.sellerPhone==x.phone)p.sellerPhone=j.acct});x.phone=j.acct}}
+    P.forEach(p=>{if(p.sellerPhone==x.phone)p.sellerPhone=j.acct});LOCAL_P.forEach(p=>{if(p.sellerPhone==x.phone)p.sellerPhone=j.acct});x.phone=j.acct}}
   x.google=!!j.googleLinked;x.hasPassword=!!j.hasPassword;
-  sellerPhone=j.acct;save();
+  sellerPhone=j.acct;save();loadSellerData(true);
   toast(msg||'✓ Login হয়েছে');
   go('#/seller/dashboard');route();
  }else{
   localStorage.td_buyer_token=j.token;
   user={name:j.name||'গ্রাহক',phone:j.phone||'',email:j.email||'',acct:j.acct,
    google:!!j.googleLinked,hasPassword:!!j.hasPassword,addr:(user&&user.addr)||''};
-  save();toast(msg||'✓ Login হয়েছে');
+  save();toast(msg||'✓ Login হয়েছে');loadBuyerOrders(true);
   if(afterReset)go('#/my-account/details');
   route();
  }
@@ -1513,9 +1526,10 @@ async function idbGet(k){let db=await idb();return new Promise((res,rej)=>{let q
 async function idbDel(k){let db=await idb();return new Promise(res=>{let t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=res})}
 const fmtSize=b=>!b?'':b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
 function copyNum(n){navigator.clipboard&&navigator.clipboard.writeText(n);toast('নম্বর Copy হয়েছে: '+n)}
-async function downloadProduct(id,name){
+async function downloadProduct(id,name,orderFileId){
  let p=prod(id);
- if(p&&p.githubFileId&&serverUrl()){
+ let _fid=orderFileId||(p&&(p.fileId||p.githubFileId))||'';
+ if(_fid&&serverUrl()){
   /* কোনো code নয়: admin order Completed/অনুমতি দিলে server এই buyer-কে file দেয়,
      অনুমতি না থাকলে server file দেয় না। */
   let headers={};
@@ -1523,9 +1537,9 @@ async function downloadProduct(id,name){
   else if(typeof adminOn!='undefined'&&adminOn&&adminKey())headers['X-Admin-Key']=adminKey();
   if(!Object.keys(headers).length){toast('⚠ আগে My Account-এ login করুন — admin অনুমতি দিলেই এখান থেকে সরাসরি download হবে');go('#/my-account');return}
   toast('Download হচ্ছে… ⬇');
-  try{let r=await fetch(serverUrl()+'/download?fileId='+encodeURIComponent(p.githubFileId),{headers});
+  try{let r=await fetch(serverUrl()+'/download?fileId='+encodeURIComponent(_fid),{headers});
    if(!r.ok){let j=await r.json().catch(()=>({}));throw new Error(j.error||'Download হয়নি')}
-   dlBlob(await r.blob(),p.fileName||((name||p.name||'design')+'.zip'));
+   dlBlob(await r.blob(),(p&&p.fileName)||((name||(p&&p.name)||'design')+'.zip'));
    toast('Download শুরু হয়েছে ⬇')}
   catch(e){toast('⚠ '+e.message)}
   return}
@@ -1580,6 +1594,228 @@ async function serverCall(path,opts={}){
  let j=await r.json().catch(()=>({}));
  if(!r.ok||j.ok===false)throw new Error(j.error||('Server সমস্যা ('+r.status+')'));
  return j}
+/* ===== Server persistence: design/settings/category/order server-এ থাকে =====
+   localStorage শুধু offline cache + আগের local design migration-এর জন্য।
+   Public /products-এ sellerAcct masked (s:…) — নিজের design মেলাতে ওটা
+   ব্যবহার হয় না; seller-এর নিজের তালিকা আসে /seller/products থেকে। */
+const ADMIN_KEY_MSG='আগে Settings-এ Server Admin Key বসান, নাহলে design সবার কাছে যাবে না';
+const normName=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
+function normProduct(x){
+ if(!x||x.id==null)return null;
+ let fid=x.fileId||x.githubFileId||'',drive=x.drive||x.fileLink||'';
+ return {...x,id:x.id,name:x.name||'',price:+x.price||0,oldPrice:+x.oldPrice||0,
+  cat:x.cat||'মাহফিল',desc:x.desc||'',keywords:x.keywords||[],img:x.img||'',
+  fileId:fid,githubFileId:fid,drive,fileLink:drive,rating:+x.rating||0,
+  sellerAcct:x.sellerAcct||'',sellerShop:x.sellerShop||x.sellerName||'',
+  sellerPhone:x.sellerPhone||x.sellerAcct||'',sellerName:x.sellerName||x.sellerShop||'',
+  status:x.status||'approved',active:x.active!==false&&x.status!=='hidden',
+  rejectReason:x.rejectReason||'',_server:true}}
+function demoList(includeHidden){
+ let serverNames=new Set(SERVER_P.filter(p=>!p.sellerAcct&&!p.sellerShop).map(p=>normName(p.name)));
+ return DEMO.filter(d=>!DEMO_DELETED.has(d.id)&&(includeHidden||!DEMO_HIDDEN.has(d.id))&&
+   !SERVER_P.some(p=>p.id==d.id)&&!serverNames.has(normName(d.name)))
+  .map(d=>{let l=LOCAL_P.find(p=>p.id==d.id);
+   return{...d,...(l||{}),_demo:true,_server:false,status:'approved',
+    active:!DEMO_HIDDEN.has(d.id)&&(!l||l.active!==false)}})}
+function rebuildP(){
+ if(!SERVER_LOADED&&!SERVER_P.length){P=LOCAL_P;return}
+ P=[...SERVER_P,...demoList()]}
+function prodKind(p){
+ if(!p)return'local';
+ if(p._server||SERVER_P.some(x=>x.id==p.id)||(ADMIN_P||[]).some(x=>x.id==p.id)||(SELLER_P||[]).some(x=>x.id==p.id))return'server';
+ if(p._demo||isDemoId(p.id))return'demo';
+ return'local'}
+function syncLocal(p){
+ let i=LOCAL_P.findIndex(x=>x.id==p.id);
+ let c={...p};delete c._server;delete c._local;
+ if(i>=0)LOCAL_P[i]=c;else LOCAL_P.push(c)}
+function migratedIds(){try{return new Set(JSON.parse(localStorage.td_migrated_ids||'[]').map(String))}catch(e){return new Set()}}
+function markMigrated(id){let m=migratedIds();m.add(String(id));
+ try{localStorage.td_migrated_ids=JSON.stringify([...m])}catch(e){}}
+function localOnlyProducts(){
+ let mig=migratedIds(),known=[...SERVER_P,...(ADMIN_P||[])];
+ return LOCAL_P.filter(p=>!isDemoId(p.id)&&!mig.has(String(p.id))&&
+  !known.some(x=>x.id==p.id||((p.githubFileId||p.fileId)&&x.fileId==(p.githubFileId||p.fileId))||
+   (normName(x.name)==normName(p.name)&&!!x.sellerShop==!!(p.sellerName||p.sellerShop)&&
+    (!x.sellerShop||normName(x.sellerShop)==normName(p.sellerName||p.sellerShop)))))}
+function applyPublicSettings(st){
+ if(!st||typeof st!='object')return;
+ if(st.whatsapp)S.wa=String(st.whatsapp).replace(/[^0-9]/g,'');
+ if('bkash'in st)S.bkash=st.bkash||'';
+ if('nagad'in st)S.nagad=st.nagad||'';
+ if('rocket'in st)S.rocket=st.rocket||'';
+ if(st.commission!=null&&st.commission!=='')S.commission=Math.max(0,Math.min(90,+st.commission||0));
+ if('aiChat'in st)S.aiChat=st.aiChat!==false;
+ applySettings();if(typeof applyTdChat=='function')applyTdChat()}
+function cacheSet(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
+function cacheGet(k){try{return JSON.parse(localStorage[k]||'null')}catch(e){return null}}
+let _srvDataAt=0,_srvDataBusy=false;
+async function loadServerData(force){
+ if(_srvDataBusy||(!force&&Date.now()-_srvDataAt<15000))return;
+ _srvDataBusy=true;
+ let [rp,rc,rs]=await Promise.allSettled([serverCall('/products'),serverCall('/categories'),serverCall('/settings')]);
+ let changed=false;
+ if(rp.status=='fulfilled'&&Array.isArray(rp.value.products)){
+  SERVER_P=rp.value.products.map(normProduct).filter(Boolean);SERVER_LOADED=true;
+  cacheSet('td_server_products',rp.value.products);rebuildP();changed=true}
+ else{let c=cacheGet('td_server_products');
+  if(Array.isArray(c)&&c.length&&!LOCAL_P.some(p=>!isDemoId(p.id))){
+   SERVER_P=c.map(normProduct).filter(Boolean);rebuildP();changed=true}}
+ if(rc.status=='fulfilled'&&Array.isArray(rc.value.categories)&&rc.value.categories.length){
+  CATEGORIES=[...new Set([...rc.value.categories,...DEMO.map(d=>d.cat)])];
+  cacheSet('td_server_categories',rc.value.categories);changed=true}
+ else{let c=cacheGet('td_server_categories');
+  if(Array.isArray(c)&&c.length)CATEGORIES=[...new Set([...c,...DEMO.map(d=>d.cat)])]}
+ if(rs.status=='fulfilled'&&(rs.value.settings||rs.value.whatsapp!=null)){
+  let st=rs.value.settings||rs.value;applyPublicSettings(st);cacheSet('td_server_settings',st);changed=true}
+ else{let c=cacheGet('td_server_settings');if(c)applyPublicSettings(c)}
+ _srvDataAt=Date.now();_srvDataBusy=false;
+ if(changed){let menu=document.getElementById('menu');if(menu)menu.innerHTML=menuHTML(location.hash||'#/');
+  let h=location.hash||'#/';
+  if(h=='#/'||h.startsWith('#/shop')||h.startsWith('#/product/')||h.startsWith('#/cart'))route()}}
+async function postCategories(){
+ if(!adminKey()){toast('⚠ Category শুধু এই browser-এ থাকল — সবার কাছে যেতে Settings-এ Server Admin Key বসিয়ে আবার যোগ করুন',5000);return false}
+ try{await serverCall('/admin/categories',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify({categories:CATS()})});
+  cacheSet('td_server_categories',CATS());return true}
+ catch(e){toast('⚠ Category server-এ যায়নি: '+e.message,5000);return false}}
+async function delCategory(name){
+ if(!confirm('“'+name+'” category মুছে ফেলবেন?'))return;
+ CATEGORIES=CATEGORIES.filter(c=>c!=name);save();
+ let ok=await postCategories();
+ if(ok)toast('✓ Category মুছে server-এ save হয়েছে');
+ if(adminTab=='settings')vAdmin()}
+function shrinkDataUrl(dataUrl){
+ return new Promise(res=>{
+  if(!dataUrl||typeof dataUrl!='string'||!dataUrl.startsWith('data:image'))return res(dataUrl||'');
+  let img=new Image();
+  img.onload=()=>{let max=700,sc=Math.min(1,max/Math.max(img.width,img.height));
+   let w=Math.max(1,Math.round(img.width*sc)),h=Math.max(1,Math.round(img.height*sc)),q=.8,out='';
+   for(let t=0;t<8;t++){let c=document.createElement('canvas');c.width=w;c.height=h;
+    let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    out=c.toDataURL('image/jpeg',q);
+    if(out.length<=272000)break; /* ~200KB-এর নিচে */
+    if(q>.4)q-=.12;else{w=Math.round(w*.8);h=Math.round(h*.8)}}
+   res(out)};
+  img.onerror=()=>res(dataUrl);img.src=dataUrl})}
+function productBody(p,extra){
+ return {...(extra||{}),name:p.name,price:+p.price||0,oldPrice:+p.oldPrice||0,cat:p.cat,
+  desc:p.desc||'',keywords:typeof kwList=='function'?kwList(p):(p.keywords||[]),img:p.img||'',
+  fileId:p.fileId||p.githubFileId||'',drive:p.drive||p.fileLink||'',rating:+p.rating||0,
+  fileName:p.fileName||'',fileSize:p.fileSize||0}}
+let _adminPAt=0,_adminPBusy=false,_adminPayAt=0,_adminPayBusy=false,_adminPSig='',_adminPaySig='';
+async function loadAdminProducts(force){
+ if(!adminKey()||_adminPBusy||(!force&&Date.now()-_adminPAt<15000))return;
+ _adminPBusy=true;
+ try{let j=await serverCall('/admin/products',{headers:{'X-Admin-Key':adminKey()}});
+  let sig=JSON.stringify(j.products||[]),changed=sig!==_adminPSig;_adminPSig=sig;
+  ADMIN_P=(j.products||[]).map(normProduct).filter(Boolean);
+  SERVER_P=ADMIN_P.filter(p=>p.status=='approved'||p.status=='live');
+  SERVER_LOADED=true;rebuildP();
+  _adminPAt=Date.now();
+  if(changed&&location.hash.startsWith('#/admin')&&['products','sellers','dash'].includes(adminTab))vAdmin()}
+ catch(e){/* key ভুল/server down হলে local তালিকাই থাকবে */}
+ finally{_adminPBusy=false}}
+async function loadAdminPayouts(force){
+ if(!adminKey()||_adminPayBusy||(!force&&Date.now()-_adminPayAt<15000))return;
+ _adminPayBusy=true;
+ try{let j=await serverCall('/admin/payouts',{headers:{'X-Admin-Key':adminKey()}});
+  let sig=JSON.stringify(j.payouts||[]),changed=sig!==_adminPaySig;_adminPaySig=sig;
+  ADMIN_PAYOUTS=j.payouts||[];_adminPayAt=Date.now();
+  if(changed&&location.hash.startsWith('#/admin')&&['sellers','dash'].includes(adminTab))vAdmin()}
+ catch(e){}
+ finally{_adminPayBusy=false}}
+function loadAdminData(force){loadAdminProducts(force);loadAdminPayouts(force)}
+let _sellerDataAt=0,_sellerDataBusy=false,_sellerSig='';
+async function loadSellerData(force){
+ if(!sellerToken()||_sellerDataBusy||(!force&&Date.now()-_sellerDataAt<15000))return;
+ _sellerDataBusy=true;
+ let [rp,rs,ry]=await Promise.allSettled([
+  serverCall('/seller/products',{headers:{'Authorization':'Bearer '+sellerToken()}}),
+  serverCall('/seller/sales',{headers:{'Authorization':'Bearer '+sellerToken()}}),
+  serverCall('/seller/payouts',{headers:{'Authorization':'Bearer '+sellerToken()}})]);
+ if(rp.status=='fulfilled')SELLER_P=(rp.value.products||[]).map(normProduct).filter(Boolean);
+ if(rs.status=='fulfilled')SELLER_SALES=rs.value;
+ if(ry.status=='fulfilled')SELLER_PAYOUTS=ry.value.payouts||[];
+ _sellerDataAt=Date.now();_sellerDataBusy=false;
+ let sig=JSON.stringify([SELLER_P,SELLER_SALES,SELLER_PAYOUTS]),changed=sig!==_sellerSig;_sellerSig=sig;
+ let h=location.hash||'';
+ if(changed&&h.startsWith('#/seller/')&&!h.startsWith('#/seller/upload'))route()}
+function sellerServerNums(me){
+ if(!SELLER_SALES&&!SELLER_PAYOUTS)return null;
+ let earn=SELLER_SALES?SELLER_SALES.earnings:null;
+ let total=typeof earn=='number'?earn:(earn&&(earn.total!=null?earn.total:earn.earned))||0;
+ let pays=SELLER_PAYOUTS||[];
+ let paid=pays.filter(x=>/paid|done|completed/i.test(x.status||'')).reduce((s,x)=>s+(+x.amount||0),0);
+ let pend=pays.filter(x=>/request|pending/i.test(x.status||'')).reduce((s,x)=>s+(+x.amount||0),0);
+ let withdrawable=SELLER_SALES&&SELLER_SALES.withdrawable!=null?+SELLER_SALES.withdrawable
+  :Math.max(0,total-paid-pend);
+ return{total:+total||0,paid,pend,withdrawable:Math.max(0,withdrawable)}}
+function normSale(x){
+ let items=x.items||[];
+ return{no:x.no||x.orderNo||x.orderId||x.id||'',date:x.date||(x.created||'').slice(0,10),
+  name:x.name||x.productName||items.map(i=>i.name).join(', '),qty:+x.qty||items.reduce((s,i)=>s+(+i.qty||1),0)||1,
+  price:+x.price||0,earn:x.sellerEarn!=null?+x.sellerEarn:(x.earn!=null?+x.earn:(x.earnings!=null&&typeof x.earnings=='number'?+x.earnings:null)),
+  status:/completed|done|paid/i.test(x.status||'')?'Completed':/cancel/i.test(x.status||'')?'Cancelled':'Processing'}}
+function payoutStatusHTML(st){
+ return /paid|done|completed/i.test(st||'')?'<span class="pill appr">✓ পাঠানো হয়েছে</span>'
+  :/reject|cancel/i.test(st||'')?'<span class="pill rej">✕ বাতিল</span>'
+  :'<span class="pill pend">⏳ অপেক্ষায়</span>'}
+let _buyerOrdersAt=0,_buyerOrdersBusy=false,_buyerSig='';
+function normServerOrder(x){
+ let st=String(x.status||'').toLowerCase();
+ return{no:x.no||x.orderNo||x.orderId||x.id,serverOrderId:x.orderId||x.id||x.serverOrderId||'',
+  date:x.date||(x.created?new Date(x.created).toLocaleDateString('bn-BD'):''),
+  items:(x.items||[]).map(i=>({...i,id:i.id,qty:+i.qty||1,price:+i.price||0,
+   fileId:i.fileId||'',kind:i.kind||(i.ggsomaId?'ggsoma':'design')})),
+  total:+x.total||0,name:x.name||'',phone:x.phone||'',addr:x.addr||'',note:x.note||'',
+  trxId:x.trxId||'',paymentError:x.paymentError||'',paidVia:x.paidVia||'',
+  autoPaid:x.paidVia=='bkash-auto',
+  status:st=='completed'?'Completed':st=='cancelled'||st=='canceled'?'Cancelled':
+   st=='on hold'||st=='hold'?'On hold':'Processing'}}
+async function loadBuyerOrders(force){
+ if(!buyerToken()||_buyerOrdersBusy||(!force&&Date.now()-_buyerOrdersAt<15000))return;
+ _buyerOrdersBusy=true;
+ try{let j=await serverCall('/buyer/orders',{headers:{'Authorization':'Bearer '+buyerToken()}});
+  let server=(j.orders||[]).map(normServerOrder);
+  let merged=server.map(so=>{let l=orders.find(o=>o.serverOrderId&&o.serverOrderId==so.serverOrderId)||
+    orders.find(o=>o.no==so.no);
+   return l?{...l,...so,addr:so.addr||l.addr||'',note:so.note||l.note||''}:so});
+  let rest=orders.filter(o=>!merged.some(m=>(o.serverOrderId&&m.serverOrderId==o.serverOrderId)||m.no==o.no));
+  orders=[...merged,...rest];_buyerOrdersAt=Date.now();save();
+  let sig=JSON.stringify(server),changed=sig!==_buyerSig;_buyerSig=sig;
+  if(changed&&location.hash.startsWith('#/my-account'))route()}
+ catch(e){}
+ finally{_buyerOrdersBusy=false}}
+function migrationBannerHTML(){
+ let list=localOnlyProducts();if(!list.length)return'';
+ let noFile=list.filter(p=>!(p.fileId||p.githubFileId)&&!p.fileLink&&!p.drive).length;
+ if(!adminKey())return `<div class="help" style="border:2px solid #d9a400">⚠ এই browser-এ আগের <b>${list.length}টা local design</b> আছে — এগুলো এখনো server-এ ওঠেনি, history clear করলে হারিয়ে যাবে। <b>Settings-এ Server Admin Key বসালে server-এ তোলা যাবে।</b> <button type="button" class="abtn gold" onclick="adminTab='settings';vAdmin()">⚙ Settings-এ যান</button></div>`;
+ return `<div class="help" style="border:2px solid #d9a400">⚠ এই browser-এ আগের <b>${list.length}টা local design</b> আছে — server-এ তুললে logout/history clear-এর পরেও সবার কাছে থাকবে।${noFile?`<br><small>${noFile}টার ZIP server-এ নেই — এই browser-এ থাকলে সেটাও তোলা হবে, না থাকলে পরে Edit করে ZIP আবার দিতে হবে।</small>`:''}<br><button type="button" class="abtn green" style="margin-top:10px;padding:13px 18px;font-size:16px" onclick="migrateLocalProducts()">☁ আগের local design server-এ তুলুন (${list.length}টা)</button></div>`}
+async function migrateLocalProducts(){
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+ let list=localOnlyProducts();if(!list.length){toast('তোলার মতো local design নেই');return}
+ if(!confirm(list.length+'টা local design server-এ তোলা হবে। ঠিক আছে?'))return;
+ await loadAdminProducts(true);list=localOnlyProducts();
+ if(!list.length){toast('✓ সব design আগেই server-এ আছে');vAdmin();return}
+ let ok=0,fail=0;
+ for(let p of list){
+  try{let q={...p};q.img=await shrinkDataUrl(q.img||'');
+   if(!(q.fileId||q.githubFileId)){try{let f=await idbGet(p.id);
+     if(f&&f.blob){let file=f.blob instanceof File?f.blob:new File([f.blob],f.name||'design.zip',{type:f.type||'application/zip'});
+      let j=await serverUploadZip(file,q.name,true);
+      q.fileId=j.fileId;q.githubFileId=j.fileId;q.fileName=j.name;q.fileSize=j.size}}catch(e){}}
+   let status=p.active===false?'hidden':(p.status=='pending'?'pending':p.status=='rejected'?'rejected':'approved');
+   await serverCall('/admin/products',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify(productBody(q,{status,
+     sellerAcct:p.sellerAcct||p.sellerPhone||'',sellerShop:p.sellerShop||p.sellerName||''}))});
+   markMigrated(p.id);ok++}
+  catch(e){fail++;toast('⚠ “'+p.name+'” ওঠেনি: '+e.message,5000)}}
+ save();await loadServerData(true);await loadAdminProducts(true);
+ toast('☁ Server-এ উঠেছে '+ok+'টা'+(fail?' · ওঠেনি '+fail+'টা (আবার চেষ্টা করা যাবে)':''),6000);
+ vAdmin()}
 /* --- upload progress box: কতটুকু হলো চোখে দেখা যাবে --- */
 function upBox(){let b=document.getElementById('upbox');
  if(!b){b=document.createElement('div');b.id='upbox';b.className='upbox';
@@ -1883,7 +2119,7 @@ function needAdminKey(){
 async function grantOrderDownloads(o,on){
  /* Admin Completed = অনুমতি: server-এ buyer-এর মোবাইলের নামে download খুলে যায়।
     Completed থেকে সরালে অনুমতি বন্ধ। Buyer-কে কোনো code দিতে হয় না। */
- let items=(o.items||[]).map(i=>({i,fileId:i.fileId||((prod(i.id)||{}).githubFileId||'')})).filter(x=>x.fileId);
+ let items=(o.items||[]).map(i=>{let pr=prod(i.id)||{};return{i,fileId:i.fileId||pr.fileId||pr.githubFileId||''}}).filter(x=>x.fileId);
  if(!items.length||!serverUrl())return true;
  if(needAdminKey())return false;
  try{for(let x of items)await serverCall(on?'/admin/grant-download':'/admin/revoke-download',{method:'POST',
@@ -1908,16 +2144,22 @@ async function loadServerFiles(){
  catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
 async function approveServerFile(fileId){
  let f=(window._serverFiles||[]).find(x=>x.fileId==fileId);if(!f)return;
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
  try{await serverCall('/admin/approve',{method:'POST',
    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
    body:JSON.stringify({fileId})})}
  catch(e){toast('⚠ '+e.message);return}
- if(!P.some(p=>p.githubFileId==fileId)){
+ let exist=(ADMIN_P||SERVER_P).find(p=>p.fileId==fileId);
+ if(!exist){
   let price=+prompt('Shop-এ দাম কত টাকা রাখবেন?','150')||150;
-  P.unshift({id:Date.now(),name:f.productName||f.name.replace(/\.zip$/i,''),price,cat:CATS()[0]||'মাহফিল',
-   rating:5,active:true,status:'approved',githubFileId:fileId,fileName:f.name,fileSize:f.size,
-   sellerPhone:f.owner=='admin'?'':f.owner,sellerName:f.owner=='admin'?'':f.owner});
-  save()}
+  try{await serverCall('/admin/products',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({name:f.productName||f.name.replace(/\.zip$/i,''),price,oldPrice:0,
+     cat:CATS()[0]||'মাহফিল',desc:'',keywords:[],img:'',fileId,drive:'',rating:5,
+     fileName:f.name,fileSize:f.size,status:'approved',
+     sellerAcct:f.owner=='admin'?'':f.owner,sellerShop:f.owner=='admin'?'':f.owner})})}
+  catch(e){toast('⚠ File approve হয়েছে, কিন্তু design server-এ ওঠেনি: '+e.message,6000);return}}
+ await loadServerData(true);await loadAdminProducts(true);
  toast('✓ Approved — shop-এ live (থাম্বনেইল/দাম Products থেকে ঠিক করুন)');loadServerFiles()}
 async function migrateServerFile(fileId,to){
  try{toast('⇄ File সরানো হচ্ছে…');let j=await serverCall('/admin/migrate',{method:'POST',
@@ -1931,7 +2173,9 @@ async function loadStorageStatus(){
  if(!serverUrl()){box.innerHTML='<p style="color:#a33">আগে উপরে Server Link বসিয়ে Save করুন।</p>';return}
  box.innerHTML='<p>আসছে…</p>';
  try{let j=await serverCall('/admin/storage',{headers:{'X-Admin-Key':adminKey()}});let st=j.storage;
-  let line=(label,x)=>`<p>${label}: <b>${fmtSize(x.usedBytes)||'0 B'}</b> / ${fmtSize(x.limitBytes)} ভরেছে${x.configured===false?' · <span style="color:#a33">setup বাকি</span>':''}${x.kind?' ('+x.kind.toUpperCase()+')':''}</p>`;
+  let line=(label,x)=>{x=x||{};let lim=x.limitBytes||(x.limitMB?x.limitMB*1048576:0)||(x.limitMb?x.limitMb*1048576:0);
+   let pct=lim?Math.min(100,Math.round((x.usedBytes||0)/lim*100)):null;
+   return `<p>${label}: <b>${fmtSize(x.usedBytes)||'0 B'}</b> / ${lim?fmtSize(lim):'—'} ভরেছে${pct!=null?' ('+pct+'%)':''}${x.configured===false?' · <span style="color:#a33">setup বাকি</span>':''}${x.kind?' ('+x.kind.toUpperCase()+')':''}</p>`};
   box.innerHTML=line('🐙 GitHub storage',st.github)+line('☁ Cloudflare storage',st.cloudflare)
    +`<p>আগে যাবে: <b>${st.primary=='cloudflare'?'Cloudflare':'GitHub'}</b> — ভরে গেলে/সমস্যা হলে নিজে নিজে অন্যটায় যাবে।</p>`}
  catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
@@ -1943,7 +2187,7 @@ if(!adminOn){app.innerHTML=titleBand('Admin')+`<div class="wrap page" style="max
 <form onsubmit="adminLogin(event)"><div class="field"><label>Username</label><input id="ad-u" required autocomplete="username"></div>
 <div class="field"><label>Password</label><input id="ad-p" type="password" required autocomplete="current-password"></div>
 <button class="bigbtn">Log In</button></form></div>`;return}
-const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(P.filter(p=>p.status=='pending').length?' ('+P.filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
+const tabs=[['dash','🏠 Dashboard'],['products','🖼 Products'],['add','➕ Add New'],['orders','🧾 Orders'],['sellers','🧑‍🎨 Sellers'+(((ADMIN_P||P).filter(p=>p.status=='pending').length)?' ('+(ADMIN_P||P).filter(p=>p.status=='pending').length+' pending)':'')],['users','👤 Users'],['reviews','⭐ Reviews'],['settings','⚙ Settings'],['backup','💾 Backup']];
 let inner='';
 if(adminTab=='dash'){
  let todayStr=new Date().toLocaleDateString('bn-BD');
@@ -1965,14 +2209,14 @@ if(adminTab=='dash'){
  <div id="dashprofit"><div class="acards">${card('settings','—','লাভের হিসাব আসছে…','Server Admin Key লাগবে')}</div></div>
  <h3 style="color:#0B0B3D;margin:6px 0 10px">🖼 Design, Seller ও Review</h3>
  <div class="acards">
- ${card('products',liveP().length,'Design live','মোট '+P.length+'টা')}
+ ${card('products',liveP().length,'Design live','মোট '+((ADMIN_P?ADMIN_P.length:P.length)+demoList().length)+'টা (নমুনাসহ)')}
  ${card('products',P.length-liveP().length,'Design hidden / বন্ধ')}
  ${card('sellers',sellers.length,'মোট Seller')}
- ${card('sellers',P.filter(p=>p.status=='pending').length,'⏳ Seller design approve বাকি')}
- ${card('sellers',sellers.flatMap(x=>(x.payouts||[])).filter(r=>r.status=='Requested').length,'💸 Payout request বাকি')}
+ ${card('sellers',(ADMIN_P||P).filter(p=>p.status=='pending').length,'⏳ Seller design approve বাকি')}
+ ${card('sellers',ADMIN_PAYOUTS?ADMIN_PAYOUTS.filter(r=>/request|pending/i.test(r.status||'')).length:sellers.flatMap(x=>(x.payouts||[])).filter(r=>r.status=='Requested').length,'💸 Payout request বাকি')}
  <div class="acard" style="cursor:pointer" onclick="adminTab='reviews';vAdmin()"><b id="dashrev">—</b>⭐ মোট review<br><small style="color:#666" id="dashrevavg">গড় star আসছে…</small></div>
  </div>
-<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;vAdmin()">➕ নতুন ডিজাইন যোগ করুন</button>
+<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;vAdmin()">➕ নতুন ডিজাইন যোগ করুন</button>
 <button class="abtn gold" onclick="document.getElementById('bulkimg').click()">🖼 একসাথে অনেক ছবি Upload</button>
 <input type="file" id="bulkimg" accept="image/*" multiple hidden onchange="bulkImages(this.files)">
 <button class="abtn ghost" onclick="adminTab='orders';vAdmin()">🧾 Orders দেখুন</button>
@@ -2010,24 +2254,26 @@ async function loadDashStats(){
   if(rv)rv.textContent=j.reviews.total;
   if(ra)ra.textContent=j.reviews.avg==null?'এখনো review নেই':'গড় ★ '+j.reviews.avg;
  }catch(e){if(gb)gb.innerHTML=card('settings','—','হিসাব আসেনি',esc(e.message))}}
-if(adminTab=='products'){let list=P.filter(p=>!adminQ||p.name.includes(adminQ)||p.cat.includes(adminQ));
- inner=`<h2>Products (${P.length})</h2>
-<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;vAdmin()">➕ Add New</button>
+if(adminTab=='products'){let allAdmin=ADMIN_P?[...ADMIN_P,...demoList(true),...localOnlyProducts().map(p=>({...p,_local:true}))]:P;
+ let list=allAdmin.filter(p=>!adminQ||p.name.includes(adminQ)||p.cat.includes(adminQ));
+ inner=`<h2>Products (${allAdmin.length})</h2>
+<p style="color:#666;line-height:1.7">☁ Server-এর design সবার কাছে থাকে — logout/history clear হলেও যাবে না। নমুনা (demo) design site-এর ভিতরেই আছে।</p>
+<div class="atools"><button class="abtn green" onclick="adminTab='add';adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null;vAdmin()">➕ Add New</button>
 <button class="abtn gold" onclick="document.getElementById('bulkimg').click()">🖼 একসাথে অনেক ছবি Upload</button>
 <input type="file" id="bulkimg" accept="image/*" multiple hidden onchange="bulkImages(this.files)">
 <button class="abtn ghost" onclick="exportCSV('products')">⬇ CSV Export</button></div>
 <input class="asearch" placeholder="🔍 নাম বা ক্যাটাগরি খুঁজুন..." value="${esc(adminQ)}" oninput="adminQ=this.value;vAdmin();let i=document.querySelector('.asearch');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
 <table class="atable"><tr><th>ছবি</th><th>Name</th><th>Category</th><th>দাম (৳)</th><th>ফাইল</th><th>Seller / Status</th><th>Live</th><th>কাজ</th></tr>
 ${list.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td>
-<td><b>${esc(p.name)}</b>${p.rating?`<br><small>${'★'.repeat(Math.round(p.rating))}</small>`:''}</td>
+<td><b>${esc(p.name)}</b><br><small>${p._server?'☁ Server':p._demo?'নমুনা (demo)':'⚠ শুধু এই browser-এ (local)'}</small>${p.rating?`<br><small>${'★'.repeat(Math.round(p.rating))}</small>`:''}</td>
 <td>${esc(p.cat)}</td>
-<td><input class="aprice" type="number" min="0" value="${p.price}" onchange="quickPrice(${p.id},this.value)" title="দাম বদলে বাইরে ক্লিক করুন"></td>
-<td>${p.fileName?`📎 <small>${esc(p.fileName)}<br>${fmtSize(p.fileSize)}${p.githubFileId?'<br>☁ Server storage-এ আছে':''}</small>`:p.fileLink?'🔗 <small>Link আছে</small>':'<small style="color:#a33">ফাইল নেই</small>'}${p.githubFileId?'<br><small>✓ Server-এ আছে — order Completed দিলেই ক্রেতা সরাসরি download পাবে, code লাগবে না</small>':''}</td>
+<td><input class="aprice" type="number" min="0" value="${p.price}" onchange="quickPrice(${qid(p.id)},this.value)" title="দাম বদলে বাইরে ক্লিক করুন"></td>
+<td>${p.fileName?`📎 <small>${esc(p.fileName)}<br>${fmtSize(p.fileSize)}${(p.fileId||p.githubFileId)?'<br>☁ Server storage-এ আছে':''}</small>`:(p.fileId||p.githubFileId)?'<small>☁ Server storage-এ ZIP আছে</small>':p.fileLink?'🔗 <small>Link আছে</small>':'<small style="color:#a33">ফাইল নেই</small>'}${(p.fileId||p.githubFileId)?'<br><small>✓ order Completed দিলেই ক্রেতা সরাসরি download পাবে, code লাগবে না</small>':''}</td>
 <td>${p.sellerName?esc(p.sellerName)+'<br>':''}${statusPill2(p)}</td>
-<td><label class="switch" title="Live / লুকানো"><input type="checkbox" ${p.active!==false?'checked':''} onchange="toggleActive(${p.id},this.checked)"><i></i></label></td>
-<td style="white-space:nowrap"><button class="abtn" onclick="editProduct(${p.id})">✏ Edit</button>
-<button class="abtn ghost" onclick="dupProduct(${p.id})" title="Copy">⧉</button>
-<button class="abtn red" onclick="delProduct(${p.id})">🗑</button></td></tr>`).join('')||'<tr><td colspan="8">কিছু পাওয়া যায়নি</td></tr>'}</table>
+<td><label class="switch" title="Live / লুকানো"><input type="checkbox" ${p.active!==false&&p.status!='hidden'?'checked':''} onchange="toggleActive(${qid(p.id)},this.checked)"><i></i></label></td>
+<td style="white-space:nowrap"><button class="abtn" onclick="editProduct(${qid(p.id)})">✏ Edit</button>
+<button class="abtn ghost" onclick="dupProduct(${qid(p.id)})" title="Copy">⧉</button>
+<button class="abtn red" onclick="delProduct(${qid(p.id)})">🗑</button></td></tr>`).join('')||'<tr><td colspan="8">কিছু পাওয়া যায়নি</td></tr>'}</table>
 <p style="margin-top:14px;color:#666">💡 দাম বদলাতে শুধু দামের ঘরে লিখে বাইরে ক্লিক করুন — সাথে সাথে save হবে।</p>`}
 if(adminTab=='add'){let p=adminEdit?prod(adminEdit):null;
  inner=`<h2>${p?'✏ Edit Product':'➕ নতুন ডিজাইন যোগ করুন'}</h2>
@@ -2090,7 +2336,7 @@ if(adminTab=='settings')inner=`<h2>Settings</h2><form onsubmit="saveSettings(eve
 <div class="arow"><div class="afield"><label>bKash নম্বর</label><input id="s-bkash" value="${esc(S.bkash||'')}" placeholder="01XXXXXXXXX"></div>
 <div class="afield"><label>Nagad নম্বর</label><input id="s-nagad" value="${esc(S.nagad||'')}" placeholder="01XXXXXXXXX"></div></div>
 <div class="afield"><label>Rocket নম্বর</label><input id="s-rocket" value="${esc(S.rocket||'')}" placeholder="01XXXXXXXXX">
-<small>এই নম্বরগুলো Checkout page-এ Copy বাটনসহ দেখাবে।</small></div>
+<small>এই নম্বরগুলো Checkout page-এ Copy বাটনসহ দেখাবে। WhatsApp/bKash/Nagad/Rocket/commission/AI Chat — এগুলো <b>server-এ save</b> হবে, সব visitor একই তথ্য দেখবে (Server Admin Key লাগবে)। Gemini key আর Admin Key শুধু এই browser-এই থাকে।</small></div>
 <div class="afield"><label>Seller commission — shop কত % রাখবে</label><input id="s-comm" type="number" min="0" max="90" value="${commission()}"><small>Seller পাবে বাকি ${100-commission()}%। যেমন 20 দিলে seller পাবে 80%।</small></div>
 <div class="afield"><label>🖥 Server Link (GitHub + Cloudflare storage server)</label><input id="s-server" type="url" inputmode="url" autocomplete="off" onchange="fixServerField(this)" value="${esc(serverUrl())}" placeholder="https://tamaddun-design-server.xxx.workers.dev">
 <small>Server চালু হলে seller-এর ZIP GitHub অথবা Cloudflare storage-এ যাবে — একটা ভরে গেলে/সমস্যা হলে নিজে নিজে অন্যটায় যাবে, দুটোই চলবে। Admin order Completed (অনুমতি) দিলেই ক্রেতা My Account → Downloads থেকে সরাসরি download পাবে — কোনো code লাগবে না। এখানে শুধু server-এর link বসাবেন, token/key কখনো নয় — ভুল করে token বসালে site নিজে মুছে আসল link বসিয়ে নেবে। খালি রাখলেও আসল server-ই চলবে।</small></div>
@@ -2123,7 +2369,8 @@ if(adminTab=='settings')inner=`<h2>Settings</h2><form onsubmit="saveSettings(eve
 <div id="serverfiles" style="margin-top:12px"></div></div>
 <div class="apanel" style="max-width:620px"><h3>🏷 ক্যাটাগরি</h3>
 <p style="color:#666;line-height:1.7">এখানে যোগ করা category স্থায়ীভাবে থাকবে — shop, admin ও seller upload-এর dropdown-এ সব জায়গায় আসবে।</p>
-<div class="catchips" id="catchips">${CATS().map(c=>`<span class="catchip">${esc(c)}</span>`).join('')}</div>
+<div class="catchips" id="catchips">${CATS().map(c=>`<span class="catchip" data-cat="${esc(c)}">${esc(c)} <button type="button" title="Category মুছুন" style="border:0;background:none;color:#a33;font-weight:900;cursor:pointer;font-size:14px;padding:0 2px" onclick="delCategory(decodeURIComponent('${encodeURIComponent(c)}'))">✕</button></span>`).join('')}</div>
+<p style="color:#666;line-height:1.7">Category যোগ/মুছলে server-এ save হবে (Server Admin Key লাগবে) — সব visitor-এর কাছে একই category দেখাবে।</p>
 <div class="cadd"><input id="s-newcat" placeholder="নতুন category-র নাম, যেমন: ব্যানার" onkeydown="if(event.key=='Enter'){event.preventDefault();addCategoryFrom('s-newcat',null)}" style="padding:11px 13px;border:1.5px solid #c3c4c7;border-radius:6px;font-family:inherit;font-size:15px"><button type="button" class="abtn green" onclick="addCategoryFrom('s-newcat',null)">➕ Category যোগ করুন</button></div></div>`;
 if(adminTab=='backup')inner=`<h2>💾 Backup / Restore</h2>
 <div class="help">সব data (product, ছবি, দাম, order, settings) একটা file-এ নামিয়ে রাখুন। নতুন ফোন/PC-তে ওই file Import করলেই সব ফিরে আসবে।<br>
@@ -2137,16 +2384,17 @@ if(adminTab=='backup')inner=`<h2>💾 Backup / Restore</h2>
 <hr style="border:0;border-top:1px solid #eee;margin:18px 0">
 <button class="abtn red" onclick="resetData()">↺ সব মুছে আগের নমুনা data ফিরিয়ে আনুন</button></div>`;
 app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</b>
-${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null}vAdmin();return false">${t[1]}</a>`).join('')}
+${tabs.map(t=>`<a href="#" class="${adminTab==t[0]?'on':''}" onclick="adminTab='${t[0]}';if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null}vAdmin();return false">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
-<div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${inner}</div></div>`;
-bindDrops();checkServerStatus();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
+<div class="amain"><div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${migrationBannerHTML()}${inner}</div></div>`;
+bindDrops();checkServerStatus();loadAdminData();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
 function fileInfoHTML(p){
- let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
+ let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}
+  :p&&(p.fileId||p.githubFileId)?{name:'Server-এ ZIP জমা আছে',size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
  return `<div class="filechip"><span class="ic">📎</span><div><b>${esc(f.name)}</b><small>${fmtSize(f.size)}${draftFile?' · Save করলেই জমা হবে':' · জমা আছে'}</small></div><span class="sp"></span>
- ${!draftFile&&p?`<button type="button" class="abtn green" onclick="downloadProduct(${p.id},'')">⬇ Download</button>
- <button type="button" class="abtn red" onclick="removeFile(${p.id})">সরান</button>`:''}</div>`}
+ ${!draftFile&&p?`<button type="button" class="abtn green" onclick="downloadProduct(${qid(p.id)},'')">⬇ Download</button>
+ <button type="button" class="abtn red" onclick="removeFile(${qid(p.id)})">সরান</button>`:''}</div>`}
 function bindDrops(){
  const wire=(id,inputId,fn)=>{let d=document.getElementById(id),inp=document.getElementById(inputId);if(!d||!inp)return;
   d.onclick=()=>inp.click();
@@ -2158,49 +2406,139 @@ function shrinkImage(file){return new Promise((res,rej)=>{
  if(!file.type.startsWith('image/'))return rej(new Error('ছবি নয়'));
  let url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{URL.revokeObjectURL(url);
-  let max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
-  let c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-  let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-  res(c.toDataURL('image/jpeg',.82))};
+  let max=700,sc=Math.min(1,max/Math.max(img.width,img.height));
+  let w=Math.max(1,Math.round(img.width*sc)),h=Math.max(1,Math.round(img.height*sc)),q=.8,out='';
+  for(let t=0;t<8;t++){let c=document.createElement('canvas');c.width=w;c.height=h;
+   let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+   out=c.toDataURL('image/jpeg',q);
+   if(out.length<=272000)break;
+   if(q>.4)q-=.12;else{w=Math.round(w*.8);h=Math.round(h*.8)}}
+  res(out)};
  img.onerror=rej;img.src=url})}
 async function pickImage(file){if(!file)return;
  try{draftImg=await shrinkImage(file);toast('ছবি তৈরি ✓ — এখন Save করুন');vAdmin()}catch(e){toast('⚠ ছবি পড়া যায়নি')}}
 function pickFile(file){if(!file)return;if(!/\.zip$/i.test(file.name)){toast('⚠ Main file ZIP করে দিন — PNG/PLP/AI সব এক ZIP-এ');return}draftFile=file;
- let el=document.getElementById('fileinfo');if(el)el.innerHTML=fileInfoHTML(adminEdit?prod(adminEdit):null);
+ draftUploaded=null;let el=document.getElementById('fileinfo');if(el)el.innerHTML=fileInfoHTML(adminEdit?prod(adminEdit):null);
  toast('📦 Main ZIP বেছে নেওয়া হয়েছে ✓ — এখন Save করুন')}
-async function bulkImages(files){if(!files||!files.length)return;toast(files.length+'টা ছবি upload হচ্ছে…');
- let n=0;for(let f of files){try{let img=await shrinkImage(f);
-  P.unshift({id:Date.now()+n,name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),price:100,cat:'মাহফিল',rating:5,img,active:true});n++}catch(e){}}
- save();adminTab='products';vAdmin();toast('✓ '+n+'টা ডিজাইন যোগ হয়েছে — নাম/দাম ঠিক করে নিন')}
+async function bulkImages(files){if(!files||!files.length)return;
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+ toast(files.length+'টা ছবি server-এ upload হচ্ছে…');
+ let n=0,fail=0;
+ for(let f of files){try{let img=await shrinkImage(f);
+   await serverCall('/admin/products',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),price:100,
+     oldPrice:0,cat:'মাহফিল',desc:'',keywords:[],img,fileId:'',drive:'',rating:5,status:'approved'})});
+   n++}catch(e){fail++}}
+ await loadServerData(true);await loadAdminProducts(true);
+ adminTab='products';vAdmin();
+ toast('✓ '+n+'টা ডিজাইন server-এ যোগ হয়েছে — নাম/দাম ঠিক করে নিন'+(fail?' · ওঠেনি '+fail+'টা':''),5000)}
+let draftUploaded=null;
 async function saveProduct(e){e.preventDefault();
- let p=adminEdit?prod(adminEdit):{id:Date.now(),rating:5};
- p.name=$('#f-name').value.trim();p.price=+$('#f-price').value||0;
- p.oldPrice=+$('#f-old').value||0;let _nc=$('#f-newcat').value.trim();if(_nc)addCategory(_nc);p.cat=_nc||$('#f-cat').value;
- p.rating=Math.max(0,Math.min(5,+$('#f-rating').value||0));
- p.active=$('#f-active').checked;p.desc=$('#f-desc').value.trim();p.keywords=parseKw(($('#f-kw')||{}).value);
- p.fileLink=$('#f-link').value.trim();
- if(draftImg!==null)p.img=draftImg||undefined;
- if(!adminEdit)P.unshift(p);
- if(draftFile){
-  /* Upload-এর সময় কারো কাছে key/code চাওয়া হবে না। */
-  if(serverUrl()&&(adminKey()||sellerToken())){try{toast('☁ ZIP server storage-এ upload হচ্ছে…');
-    let j=await serverUploadZip(draftFile,p.name,!!adminKey());
-    p.githubFileId=j.fileId;p.fileName=j.name;p.fileSize=j.size}
-   catch(err){toast('⚠ Server upload হয়নি: '+err.message);return}}
-  else{try{await idbPut(p.id,{name:draftFile.name,type:draftFile.type,blob:draftFile});
-   p.fileName=draftFile.name;p.fileSize=draftFile.size;
-   if(serverUrl())toast('📦 ZIP এই browser-এ জমা হয়েছে — server-এ পাঠাতে Settings-এ একবার Server Admin Key বসান, তারপর আবার Save করুন')}
-   catch(err){toast('⚠ ফাইল জমা হয়নি — জায়গা কম')}}}
- draftImg=null;draftFile=null;adminEdit=null;save();adminTab='products';vAdmin();
- toast('✓ Save হয়েছে — site-এ live')}
-function editProduct(id){adminEdit=id;draftImg=null;draftFile=null;adminTab='add';vAdmin();scrollTo(0,0)}
-function quickPrice(id,v){let p=prod(id);p.price=+v||0;save();toast('✓ '+p.name+' — দাম '+money(p.price))}
-function toggleActive(id,on){prod(id).active=on;save();toast(on?'✓ Live করা হয়েছে':'লুকিয়ে রাখা হয়েছে')}
-function dupProduct(id){let p=prod(id),c={...p,id:Date.now(),name:p.name+' (Copy)'};delete c.fileName;delete c.fileSize;
- P.splice(P.indexOf(p),0,c);save();vAdmin();toast('✓ Copy তৈরি — ফাইল আবার upload করুন')}
-async function removeFile(id){let p=prod(id);await idbDel(id);delete p.fileName;delete p.fileSize;save();vAdmin();toast('ফাইল সরানো হয়েছে')}
-async function delProduct(id){let p=prod(id);if(!confirm('“'+p.name+'” মুছে ফেলবেন?'))return;
- P=P.filter(x=>x.id!=id);cart=cart.filter(i=>i.id!=id);await idbDel(id);save();vAdmin();toast('মুছে ফেলা হয়েছে')}
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,7000);return}
+ let old=adminEdit?prod(adminEdit):null;
+ let kind=old?prodKind(old):'new';
+ let q={name:$('#f-name').value.trim(),price:+$('#f-price').value||0,
+  oldPrice:+$('#f-old').value||0,cat:$('#f-cat').value,
+  rating:Math.max(0,Math.min(5,+$('#f-rating').value||0)),
+  desc:$('#f-desc').value.trim(),keywords:parseKw(($('#f-kw')||{}).value),
+  drive:$('#f-link').value.trim(),fileLink:$('#f-link').value.trim(),
+  img:draftImg!==null?(draftImg||''):(old?old.img||'':''),
+  fileId:old?(old.fileId||old.githubFileId||''):'',fileName:old?old.fileName||'':'',
+  fileSize:old?old.fileSize||0:0,
+  sellerAcct:old?old.sellerAcct||'':'',sellerShop:old?old.sellerShop||old.sellerName||'':''};
+ let _nc=$('#f-newcat').value.trim();
+ if(_nc){q.cat=_nc;if(!CATS().includes(_nc)){CATEGORIES.push(_nc);save();await postCategories()}}
+ let active=$('#f-active').checked;
+ let status=!active?'hidden':(old&&old.status=='pending'&&kind=='server'?'pending':'approved');
+ try{
+  if(draftFile&&!draftUploaded){
+   toast('☁ ZIP server storage-এ upload হচ্ছে…');
+   let j=await serverUploadZip(draftFile,q.name,true);
+   draftUploaded={fileId:j.fileId,fileName:j.name,fileSize:j.size}}
+  if(draftUploaded){q.fileId=draftUploaded.fileId;q.fileName=draftUploaded.fileName;q.fileSize=draftUploaded.fileSize}
+  q.img=await shrinkDataUrl(q.img);
+  let body=productBody(q,{status,sellerAcct:q.sellerAcct,sellerShop:q.sellerShop});
+  if(kind=='server')body.id=old.id;
+  let j=await serverCall('/admin/products',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify(body)});
+  if(kind=='local')markMigrated(old.id);
+  if(kind=='demo'){DEMO_HIDDEN.add(+old.id);save()}
+  draftImg=null;draftFile=null;draftUploaded=null;adminEdit=null;
+  await loadServerData(true);await loadAdminProducts(true);
+  adminTab='products';vAdmin();
+  toast(status=='hidden'?'✓ Server-এ save হয়েছে — এখন লুকানো আছে':
+   status=='pending'?'✓ Server-এ save হয়েছে — approve বাকি':
+   '✓ Save হয়েছে — server-এ live, সবার কাছে দেখাবে',5000)}
+ catch(err){toast('⚠ Server-এ save হয়নি: '+err.message+' — design live হয়নি, আবার Save করুন',7000)}}
+function editProduct(id){adminEdit=id;draftImg=null;draftFile=null;draftUploaded=null;adminTab='add';vAdmin();scrollTo(0,0)}
+async function quickPrice(id,v){let p=prod(id);if(!p)return;let price=+v||0;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);vAdmin();return}
+  try{let q={...p,price};q.img=await shrinkDataUrl(q.img||'');
+   await serverCall('/admin/products',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify(productBody(q,{id:p.id,status:p.status||'approved',
+     sellerAcct:p.sellerAcct||'',sellerShop:p.sellerShop||''}))});
+   p.price=price;await loadServerData(true);await loadAdminProducts(true);
+   toast('✓ '+p.name+' — দাম '+money(price)+' (server-এ save)')}
+  catch(e){toast('⚠ দাম server-এ যায়নি: '+e.message,5000);vAdmin()}
+  return}
+ p.price=price;syncLocal(p);save();toast('✓ '+p.name+' — দাম '+money(p.price))}
+async function toggleActive(id,on){let p=prod(id);if(!p)return;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);vAdmin();return}
+  try{await serverCall('/admin/products/status',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({id:p.id,status:on?'approved':'hidden'})});
+   await loadServerData(true);await loadAdminProducts(true);
+   toast(on?'✓ Live করা হয়েছে (server)':'লুকিয়ে রাখা হয়েছে (server)')}
+  catch(e){toast('⚠ Server-এ হয়নি: '+e.message,5000);vAdmin()}
+  return}
+ p.active=on;
+ if(prodKind(p)=='demo'){if(on){DEMO_HIDDEN.delete(+p.id);DEMO_DELETED.delete(+p.id)}else DEMO_HIDDEN.add(+p.id)}
+ syncLocal(p);save();rebuildP();toast(on?'✓ Live করা হয়েছে':'লুকিয়ে রাখা হয়েছে')}
+async function dupProduct(id){let p=prod(id);if(!p)return;
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+ try{let q={...p,name:p.name+' (Copy)',fileId:'',githubFileId:'',drive:'',fileLink:'',
+   fileName:'',fileSize:0,sellerAcct:'',sellerShop:''};
+  q.img=await shrinkDataUrl(q.img||'');
+  await serverCall('/admin/products',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify(productBody(q,{status:'hidden'}))});
+  await loadServerData(true);await loadAdminProducts(true);vAdmin();
+  toast('✓ Copy server-এ তৈরি (লুকানো) — Edit করে ZIP দিয়ে live করুন',5000)}
+ catch(e){toast('⚠ Copy হয়নি: '+e.message,5000)}}
+async function removeFile(id){let p=prod(id);if(!p)return;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+  try{let q={...p,fileId:'',githubFileId:'',fileName:'',fileSize:0};
+   q.img=await shrinkDataUrl(q.img||'');
+   await serverCall('/admin/products',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify(productBody(q,{id:p.id,status:p.status||'approved',
+     sellerAcct:p.sellerAcct||'',sellerShop:p.sellerShop||''}))});
+   await loadServerData(true);await loadAdminProducts(true);vAdmin();toast('ফাইল সরানো হয়েছে (server)')}
+  catch(e){toast('⚠ Server-এ হয়নি: '+e.message,5000)}
+  return}
+ await idbDel(id);delete p.fileName;delete p.fileSize;delete p.githubFileId;delete p.fileId;
+ syncLocal(p);save();vAdmin();toast('ফাইল সরানো হয়েছে')}
+async function delProduct(id){let p=prod(id);if(!p)return;
+ if(!confirm('“'+p.name+'” মুছে ফেলবেন?'))return;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+  try{await serverCall('/admin/products/delete',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({id:p.id})});
+   cart=cart.filter(i=>i.id!=id);save();
+   await loadServerData(true);await loadAdminProducts(true);vAdmin();
+   toast('মুছে ফেলা হয়েছে (server থেকে)')}
+  catch(e){toast('⚠ Server থেকে মোছা যায়নি: '+e.message,5000)}
+  return}
+ if(prodKind(p)=='demo'){DEMO_DELETED.add(+p.id);DEMO_HIDDEN.delete(+p.id)}
+ LOCAL_P=LOCAL_P.filter(x=>x.id!=id);P=P.filter(x=>x.id!=id);
+ cart=cart.filter(i=>i.id!=id);await idbDel(id);save();rebuildP();vAdmin();toast('মুছে ফেলা হয়েছে')}
 async function loadServerOrders(){
  let box=document.getElementById('serverorders');if(!box)return;
  if(needAdminKey()){box.innerHTML='<p style="color:#a33">আগে Settings-এ একবার Server Admin Key বসিয়ে Save করুন।</p>';return}
@@ -2238,7 +2576,7 @@ async function orderStatus(no,st){let o=orders.find(x=>x.no==no);if(!o)return;
   await grantOrderDownloads(o,false);toast('Status: '+st+' — download অনুমতি বন্ধ')}
  else toast('Status: '+st)}
 function delOrder(no){if(!confirm('Order #'+no+' মুছে ফেলবেন?'))return;orders=orders.filter(o=>o.no!=no);save();vAdmin()}
-function saveSettings(e){e.preventDefault();
+async function saveSettings(e){e.preventDefault();
  S.wa=$('#s-wa').value.replace(/[^0-9]/g,'');S.bkash=$('#s-bkash').value.trim();
  S.nagad=$('#s-nagad').value.trim();S.rocket=$('#s-rocket').value.trim();
  S.commission=Math.max(0,Math.min(90,+$('#s-comm').value||0));
@@ -2252,14 +2590,27 @@ function saveSettings(e){e.preventDefault();
  if($('#s-gemini-model'))localStorage.td_gemini_model=$('#s-gemini-model').value;
  if($('#s-aichat'))S.aiChat=$('#s-aichat').checked;
  let pw=$('#s-pass').value;if(pw)S.adminPass=pw;
- save();applySettings();applyTdChat();toast(_srvBad?'⚠ Server Link-এ token/ভুল জিনিস ছিল — মুছে আসল server link বসানো হয়েছে। Settings save হয়েছে ✓':'✓ Settings save হয়েছে');checkServerStatus(true)}
-function exportBackup(){serverUrl();let data={app:'tamaddun-design',version:7,date:new Date().toISOString(),products:P,orders,settings:{...S,serverUrl:serverUrl()},sellers,categories:CATS()};
+ save();applySettings();applyTdChat();
+ let pub={whatsapp:S.wa,bkash:S.bkash,nagad:S.nagad,rocket:S.rocket,
+  commission:S.commission,aiChat:S.aiChat!==false};
+ if(!adminKey()){
+  toast('⚠ Settings শুধু এই browser-এ save হয়েছে — সবার কাছে যেতে Server Admin Key বসান, নাহলে WhatsApp/bKash নম্বর অন্যরা দেখবে না',7000);
+  checkServerStatus(true);return}
+ try{await serverCall('/admin/settings',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify({settings:pub,...pub})});
+  cacheSet('td_server_settings',pub);
+  toast(_srvBad?'⚠ Server Link-এর ভুলটা মুছে আসল link বসানো হয়েছে। Settings server-এ save হয়েছে ✓':'✓ Settings server-এ save হয়েছে — সব visitor একই তথ্য দেখবে',5000);
+  loadAdminData(true)}
+ catch(err){toast('⚠ Settings server-এ যায়নি: '+err.message+' — শুধু এই browser-এ আছে',7000)}
+ checkServerStatus(true)}
+function exportBackup(){serverUrl();let data={app:'tamaddun-design',version:7,date:new Date().toISOString(),products:[...P,...localOnlyProducts()],orders,settings:{...S,serverUrl:serverUrl()},sellers,categories:CATS()};
  dlBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),'tamaddun-design-backup.json');toast('⬇ Backup download হচ্ছে')}
 async function importBackup(file){if(!file)return;
  try{let d=JSON.parse(await file.text());
   if(!Array.isArray(d.products))throw 0;
   if(!confirm('Backup-এর '+d.products.length+'টা product দিয়ে এখনকার data বদলে যাবে। ঠিক আছে?'))return;
-  P=d.products;orders=d.orders||[];if(d.settings){S=d.settings;S.serverUrl=cleanServerUrl(S.serverUrl)}if(Array.isArray(d.sellers))sellers=d.sellers;if(Array.isArray(d.categories))CATEGORIES=[...new Set([...d.categories,...P.map(p=>p.cat).filter(Boolean)])];
+  LOCAL_P=d.products;P=SERVER_LOADED?P:LOCAL_P;orders=d.orders||[];if(d.settings){S=d.settings;S.serverUrl=cleanServerUrl(S.serverUrl)}if(Array.isArray(d.sellers))sellers=d.sellers;if(Array.isArray(d.categories))CATEGORIES=[...new Set([...d.categories,...LOCAL_P.map(p=>p.cat).filter(Boolean)])];
   save();applySettings();adminTab='dash';vAdmin();toast('✓ Backup ফিরিয়ে আনা হয়েছে')}
  catch(e){toast('⚠ এই file-টা backup নয়')}}
 function exportCSV(kind){let rows,head;
@@ -2270,7 +2621,7 @@ function exportCSV(kind){let rows,head;
  let csv='\ufeff'+[head,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
  dlBlob(new Blob([csv],{type:'text/csv'}),'tamaddun-'+kind+'.csv');toast('⬇ CSV download হচ্ছে')}
 function resetData(){if(!confirm('সব product/order মুছে আগের নমুনা data আসবে। ঠিক আছে?'))return;
- ['td_products','td_orders','td_cart','td_sellers','td_seller','td_categories'].forEach(k=>localStorage.removeItem(k));location.reload()}
+ ['td_products','td_orders','td_cart','td_sellers','td_seller','td_categories','td_demo_hidden','td_demo_deleted','td_migrated_ids','td_server_products','td_server_categories','td_server_settings'].forEach(k=>localStorage.removeItem(k));location.reload()}
 function adminLogin(e){e.preventDefault();
  if($('#ad-u').value=='admin'&&$('#ad-p').value==(S.adminPass||'tamaddun123')){adminOn=true;sessionStorage.td_admin='1';vAdmin()}
  else toast('ভুল username বা password')}
@@ -2279,7 +2630,7 @@ function adminLogin(e){e.preventDefault();
    Seller account, upload, admin approve, বিক্রি/আয়, payout request.
    Static hosting: data এই browser-এই থাকে (localStorage + IndexedDB)।
    সবার জন্য আসল marketplace চালাতে পরে Firebase/server লাগবে। */
-const statusPill2=p=>!p.status||p.status=='approved'?'<span class="pill appr">✓ Live / Approved</span>':p.status=='pending'?'<span class="pill pend">⏳ Approve বাকি</span>':'<span class="pill rej">✕ Rejected</span>';
+const statusPill2=p=>p.status=='hidden'||p.active===false?'<span class="pill hold">🙈 লুকানো</span>':!p.status||p.status=='approved'||p.status=='live'?'<span class="pill appr">✓ Live / Approved</span>':p.status=='pending'?'<span class="pill pend">⏳ Approve বাকি</span>':'<span class="pill rej">✕ Rejected</span>';
 function sellerSales(ph){let rows=[];orders.forEach(o=>o.items.forEach(i=>{if(i.sellerPhone==ph)rows.push({o,i})}));return rows}
 function sellerEarned(ph){return sellerSales(ph).filter(({o})=>o.status=='Completed').reduce((s,{i})=>s+(i.sellerEarn!=null?i.sellerEarn:sellerShare(i.price*i.qty)),0)}
 function sellerPaid(ph){let x=sellerByPhone(ph);return ((x&&x.payouts)||[]).filter(p=>p.status=='Paid').reduce((s,p)=>s+p.amount,0)}
@@ -2315,15 +2666,23 @@ function vSeller(sub){
  </div>${resetPanelHTML('seller')}</div>`;return}
  if(me.blocked){app.innerHTML=titleBand('Seller')+`<div class="sellerwrap"><div class="notice" style="margin-top:24px">⛔ আপনার seller account বন্ধ করা হয়েছে। বিস্তারিত জানতে WhatsApp করুন।</div>${sellerNav('')}</div>`;return}
  sub=sub||'dashboard';
- let mine=P.filter(p=>p.sellerPhone==me.phone),sales=sellerSales(me.phone),done=sales.filter(({o})=>o.status=='Completed');
+ if(sellerToken()&&sub!='upload')loadSellerData();
+ let localMine=LOCAL_P.filter(p=>!isDemoId(p.id)&&(p.sellerPhone==me.phone||(me.shop&&p.sellerName==me.shop)));
+ let mine=SELLER_P?[...SELLER_P,...localOnlyProducts().filter(p=>localMine.some(l=>l.id==p.id)).map(p=>({...p,_local:true}))]
+  :localMine;
+ let salesRows=SELLER_SALES?(SELLER_SALES.sales||[]).map(x=>({...normSale(x),productId:x.productId||x.id||''}))
+  :sellerSales(me.phone).map(({o,i})=>({no:o.no,date:o.date,name:i.name,qty:i.qty,price:i.price,
+    earn:i.sellerEarn!=null?i.sellerEarn:sellerShare(i.price*i.qty),status:o.status,productId:i.id}));
+ let done=salesRows.filter(r=>r.status=='Completed');
+ let sNums=sellerServerNums(me);
  let head=titleBand('🧑‍🎨 '+esc(me.shop||me.name||'Seller'))+`<div class="sellerwrap">${sellerNav('#/seller/'+sub)}`;
- if(sub=='designs'){app.innerHTML=head+`<div class="atools"><button class="abtn green" onclick="sellerEdit=null;sDraftImg=null;sDraftFile=null;go('#/seller/upload')">➕ নতুন ডিজাইন Upload</button></div>
+ if(sub=='designs'){app.innerHTML=head+`<div class="atools"><button class="abtn green" onclick="sellerEdit=null;sDraftImg=null;sDraftFile=null;sDraftUploaded=null;go('#/seller/upload')">➕ নতুন ডিজাইন Upload</button></div>
  ${mine.length?`<table class="atable"><tr><th>ছবি</th><th>নাম</th><th>দাম</th><th>Status</th><th>বিক্রি</th><th>কাজ</th></tr>
- ${mine.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td><td><b>${esc(p.name)}</b><br><small>${esc(p.cat)}</small>${p.status=='rejected'&&p.rejectReason?`<br><small style="color:#a33">কারণ: ${esc(p.rejectReason)}</small>`:''}</td>
+ ${mine.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td><td><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${p._server?'☁ Server-এ আছে':'⚠ শুধু এই browser-এ — Edit করে Save করলে server-এ যাবে'}</small>${p.status=='rejected'&&p.rejectReason?`<br><small style="color:#a33">কারণ: ${esc(p.rejectReason)}</small>`:''}</td>
  <td>${money(p.price)}<br><small>আপনি পাবেন ${money(sellerShare(p.price))}</small></td><td>${statusPill2(p)}</td>
- <td>${sales.filter(({i})=>i.id==p.id).reduce((s,{i})=>s+i.qty,0)}টা</td>
- <td style="white-space:nowrap"><button class="abtn" onclick="sellerEditP(${p.id})">✏ Edit</button>
- <button class="abtn red" onclick="sellerDelP(${p.id})">🗑</button></td></tr>`).join('')}</table>`
+ <td>${salesRows.filter(r=>r.productId==p.id).reduce((s,r)=>s+r.qty,0)}টা</td>
+ <td style="white-space:nowrap"><button class="abtn" onclick="sellerEditP(${qid(p.id)})">✏ Edit</button>
+ <button class="abtn red" onclick="sellerDelP(${qid(p.id)})">🗑</button></td></tr>`).join('')}</table>`
  :'<div class="notice">এখনো কোনো ডিজাইন upload করেননি।</div>'}
  <p style="margin-top:14px;color:#666">💡 Edit করলে ডিজাইন আবার admin approve-এর জন্য যাবে।</p></div>`;return}
  if(sub=='upload'){let p=sellerEdit?prod(sellerEdit):null;
@@ -2353,15 +2712,15 @@ function vSeller(sub){
   <small>Server চালু থাকলে ZIP সরাসরি <b>GitHub / Cloudflare storage</b>-এ যাবে (একটা ভরলে অন্যটায়)। Drive link বাড়তি হিসেবে রাখতে পারেন।</small></div>
   </div></div></div></form></div>`;
   bindSellerDrops();return}
- if(sub=='sales'){app.innerHTML=head+(sales.length?`<table class="atable"><tr><th>Order</th><th>তারিখ</th><th>ডিজাইন</th><th>দাম</th><th>আপনার আয় (${100-commission()}%)</th><th>Status</th></tr>
- ${sales.map(({o,i})=>`<tr><td><b>#${o.no}</b></td><td>${o.date}</td><td>${esc(i.name)} × ${i.qty}</td><td>${money(i.price*i.qty)}</td>
- <td><b>${money(i.sellerEarn!=null?i.sellerEarn:sellerShare(i.price*i.qty))}</b></td><td>${statusPill(o.status)}</td></tr>`).join('')}</table>`
+ if(sub=='sales'){app.innerHTML=head+(salesRows.length?`<table class="atable"><tr><th>Order</th><th>তারিখ</th><th>ডিজাইন</th><th>দাম</th><th>আপনার আয় (${100-commission()}%)</th><th>Status</th></tr>
+ ${salesRows.map(r=>`<tr><td><b>#${esc(r.no)}</b></td><td>${esc(r.date)}</td><td>${esc(r.name)} × ${r.qty}</td><td>${money(r.price*r.qty)}</td>
+ <td><b>${money(r.earn!=null?r.earn:sellerShare(r.price*r.qty))}</b></td><td>${statusPill(r.status)}</td></tr>`).join('')}</table>`
  :'<div class="notice">এখনো বিক্রি হয়নি। ডিজাইন live হলে এখানে বিক্রি দেখবেন।</div>')+'</div>';return}
- if(sub=='payout'){let bal=sellerBalance(me.phone);
+ if(sub=='payout'){let bal=sNums?sNums.withdrawable:sellerBalance(me.phone);
   app.innerHTML=head+`<div class="acards">
-  <div class="acard"><b>${money(sellerEarned(me.phone))}</b>মোট আয় (Completed)</div>
-  <div class="acard"><b>${money(sellerPaid(me.phone))}</b>পাঠানো হয়েছে</div>
-  <div class="acard"><b>${money(sellerPendingPay(me.phone))}</b>Payout অপেক্ষায়</div>
+  <div class="acard"><b>${money(sNums?sNums.total:sellerEarned(me.phone))}</b>মোট আয় (Completed)</div>
+  <div class="acard"><b>${money(sNums?sNums.paid:sellerPaid(me.phone))}</b>পাঠানো হয়েছে</div>
+  <div class="acard"><b>${money(sNums?sNums.pend:sellerPendingPay(me.phone))}</b>Payout অপেক্ষায়</div>
   <div class="acard"><b>${money(bal)}</b>তোলা যাবে</div></div>
   <div class="apanel" style="max-width:620px"><h3>💸 Payout চান</h3>
   <form onsubmit="sellerPayoutReq(event)">
@@ -2369,9 +2728,9 @@ function vSeller(sub){
   <div class="afield"><label>কত টাকা তুলবেন (৳)</label><input id="sp-amt" type="number" min="1" max="${bal}" value="${bal||''}" required></div>
   <button class="abtn green" type="submit" style="width:100%;padding:14px" ${bal<=0?'disabled':''}>💸 Payout Request পাঠান</button>
   ${bal<=0?'<p style="margin-top:10px;color:#888">তোলার মতো টাকা জমলে এখান থেকে চাইতে পারবেন।</p>':''}</form></div>
-  ${me.payouts&&me.payouts.length?`<h3 style="margin:22px 0 12px;font-family:'Baloo Da 2';color:#0B0B3D">আগের Payout</h3>
+  ${(SELLER_PAYOUTS||me.payouts||[]).length?`<h3 style="margin:22px 0 12px;font-family:'Baloo Da 2';color:#0B0B3D">আগের Payout</h3>
   <table class="atable"><tr><th>তারিখ</th><th>টাকা</th><th>bKash</th><th>Status</th></tr>
-  ${me.payouts.map(x=>`<tr><td>${x.date}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.bkash)}</td><td>${x.status=='Paid'?'<span class="pill appr">✓ পাঠানো হয়েছে</span>':'<span class="pill pend">⏳ অপেক্ষায়</span>'}</td></tr>`).join('')}</table>`:''}
+  ${(SELLER_PAYOUTS||me.payouts).map(x=>`<tr><td>${esc(x.date||(x.created||'').slice(0,10))}</td><td><b>${money(+x.amount||0)}</b></td><td>${esc(x.bkash||'')}</td><td>${payoutStatusHTML(x.status)}</td></tr>`).join('')}</table>`:''}
   </div>`;return}
  /* dashboard */
  app.innerHTML=head+`${(!me.shop||!me.bkash)?`<div class="apanel" style="max-width:620px;margin-bottom:18px"><h3>🏪 Shop-এর তথ্য বসান</h3>
@@ -2387,15 +2746,15 @@ function vSeller(sub){
  <div class="acards">
  <div class="acard"><b>${mine.filter(p=>p.status=='approved'||!p.status).length}</b>Live ডিজাইন</div>
  <div class="acard"><b>${mine.filter(p=>p.status=='pending').length}</b>Approve বাকি</div>
- <div class="acard"><b>${done.reduce((s,{i})=>s+i.qty,0)}টা</b>বিক্রি হয়েছে</div>
- <div class="acard"><b>${money(sellerBalance(me.phone))}</b>তোলা যাবে</div></div>
- <div class="atools"><button class="abtn green" onclick="sellerEdit=null;sDraftImg=null;sDraftFile=null;go('#/seller/upload')">➕ নতুন ডিজাইন Upload</button>
+ <div class="acard"><b>${done.reduce((s,r)=>s+r.qty,0)}টা</b>বিক্রি হয়েছে</div>
+ <div class="acard"><b>${money(sNums?sNums.withdrawable:sellerBalance(me.phone))}</b>তোলা যাবে</div></div>
+ <div class="atools"><button class="abtn green" onclick="sellerEdit=null;sDraftImg=null;sDraftFile=null;sDraftUploaded=null;go('#/seller/upload')">➕ নতুন ডিজাইন Upload</button>
  <button class="abtn gold" onclick="go('#/seller/designs')">🖼 আমার ডিজাইন</button>
  <button class="abtn ghost" onclick="go('#/seller/payout')">💸 Payout</button></div>
  ${mine.filter(p=>p.status=='rejected').length?`<div class="help">✕ <b>${mine.filter(p=>p.status=='rejected').length}টা ডিজাইন rejected</b> — আমার ডিজাইনে কারণ দেখে ঠিক করে আবার পাঠান।</div>`:''}
  <h3 style="margin:10px 0 12px;font-family:'Baloo Da 2';color:#0B0B3D">সাম্প্রতিক বিক্রি</h3>
- ${sales.length?`<table class="atable"><tr><th>Order</th><th>ডিজাইন</th><th>আপনার আয়</th><th>Status</th></tr>
- ${sales.slice(0,6).map(({o,i})=>`<tr><td><b>#${o.no}</b></td><td>${esc(i.name)}</td><td><b>${money(i.sellerEarn!=null?i.sellerEarn:sellerShare(i.price*i.qty))}</b></td><td>${statusPill(o.status)}</td></tr>`).join('')}</table>`
+ ${salesRows.length?`<table class="atable"><tr><th>Order</th><th>ডিজাইন</th><th>আপনার আয়</th><th>Status</th></tr>
+ ${salesRows.slice(0,6).map(r=>`<tr><td><b>#${esc(r.no)}</b></td><td>${esc(r.name)}</td><td><b>${money(r.earn!=null?r.earn:sellerShare(r.price*r.qty))}</b></td><td>${statusPill(r.status)}</td></tr>`).join('')}</table>`
  :'<div class="notice">এখনো বিক্রি হয়নি।</div>'}</div>`}
 async function sellerRegister(e){e.preventDefault();
  let phone=$('#sr-phone').value.trim(),email=$('#sr-email').value.trim().toLowerCase();
@@ -2406,7 +2765,7 @@ async function sellerRegister(e){e.preventDefault();
    body:JSON.stringify({phone,email,password:$('#sr-pass').value,name:x.name,shop:x.shop,bkash:x.bkash})});
   localStorage.td_seller_token=j.token;x.phone=j.acct;x.email=j.email}
  catch(err){toast('⚠ '+err.message);return}
- sellers.push(x);sellerPhone=x.phone;save();
+ sellers.push(x);sellerPhone=x.phone;save();loadSellerData(true);
  toast('🎉 Seller account তৈরি হয়েছে! এখন ডিজাইন upload করুন');go('#/seller/upload')}
 async function sellerLogin(e){e.preventDefault();
  let ident=$('#sl-id').value.trim(),pass=$('#sl-pass').value;
@@ -2414,8 +2773,8 @@ async function sellerLogin(e){e.preventDefault();
    body:JSON.stringify({identifier:ident,password:pass})});
   applySession(j,'seller','লগইন হয়েছে ✓')}
  catch(err){toast('⚠ '+err.message)}}
-function sellerLogout(){sellerPhone='';localStorage.removeItem('td_seller_token');save();toast('লগআউট হয়েছে');go('#/become-seller')}
-function sFileInfoHTML(p){let f=sDraftFile?{name:sDraftFile.name,size:sDraftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:null;
+function sellerLogout(){sellerPhone='';SELLER_P=null;SELLER_SALES=null;SELLER_PAYOUTS=null;localStorage.removeItem('td_seller_token');save();toast('লগআউট হয়েছে');go('#/become-seller')}
+function sFileInfoHTML(p){let f=sDraftFile?{name:sDraftFile.name,size:sDraftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}:p&&(p.fileId||p.githubFileId)?{name:'Server-এ ZIP জমা আছে',size:p.fileSize}:null;
  if(!f)return '<p style="color:#888;margin-top:12px">এখনো Main ZIP দেওয়া হয়নি।</p>';
  return `<div class="filechip"><span class="ic">📎</span><div><b>${esc(f.name)}</b><small>${fmtSize(f.size)}${sDraftFile?' · Save করলেই জমা হবে':' · জমা আছে'}</small></div></div>`}
 function bindSellerDrops(){
@@ -2427,60 +2786,86 @@ function bindSellerDrops(){
  wire('simgdrop','sf-img',sellerPickImage);wire('sfiledrop','sf-file',sellerPickFile)}
 async function sellerPickImage(file){if(!file)return;
  try{sDraftImg=await shrinkImage(file);toast('ছবি তৈরি ✓');vSeller('upload')}catch(e){toast('⚠ ছবি পড়া যায়নি')}}
-function sellerPickFile(file){if(!file)return;if(!/\.zip$/i.test(file.name)){toast('⚠ Main file ZIP করে দিন — PNG/PLP/AI সব এক ZIP-এ');return}sDraftFile=file;
+function sellerPickFile(file){if(!file)return;if(!/\.zip$/i.test(file.name)){toast('⚠ Main file ZIP করে দিন — PNG/PLP/AI সব এক ZIP-এ');return}sDraftFile=file;sDraftUploaded=null;
  let el=document.getElementById('sfileinfo');if(el)el.innerHTML=sFileInfoHTML(sellerEdit?prod(sellerEdit):null);
  toast('📦 Main ZIP বেছে নেওয়া হয়েছে ✓')}
+let sDraftUploaded=null;
 async function sellerSave(e){e.preventDefault();let me=meSeller();if(!me)return;
- let p=sellerEdit?prod(sellerEdit):{id:Date.now(),rating:0};
- if(p.sellerPhone&&p.sellerPhone!=me.phone){toast('⚠ এটা আপনার ডিজাইন নয়');return}
- p.name=$('#sf-name').value.trim();p.price=+$('#sf-price').value||0;p.oldPrice=+$('#sf-old').value||0;
- p.cat=$('#sf-cat').value;p.desc=$('#sf-desc').value.trim();p.keywords=parseKw(($('#sf-kw')||{}).value);
- p.fileLink=$('#sf-link').value.trim();p.active=true;
- p.sellerPhone=me.phone;p.sellerName=me.shop;p.status='pending';delete p.rejectReason;
- if(sDraftImg!==null)p.img=sDraftImg||undefined;
- if(!p.img&&!sellerEdit){toast('⚠ আগে থাম্বনেইল ছবি upload করুন');return}
- if(!sellerEdit)P.unshift(p);
- if(sDraftFile){
-  if(serverUrl()){
-   if(!sellerToken()){toast('⚠ আবার seller login করুন, তারপর upload করুন');return}
-   try{toast('☁ ZIP server storage-এ upload হচ্ছে…');
-    let j=await serverUploadZip(sDraftFile,p.name,false);
-    p.githubFileId=j.fileId;p.fileName=j.name;p.fileSize=j.size}
-   catch(err){toast('⚠ Server upload হয়নি: '+err.message);return}}
-  else{try{await idbPut(p.id,{name:sDraftFile.name,type:sDraftFile.type,blob:sDraftFile});
-   p.fileName=sDraftFile.name;p.fileSize=sDraftFile.size}catch(err){toast('⚠ ফাইল জমা হয়নি — Drive link দিন')}}}
- sDraftImg=null;sDraftFile=null;sellerEdit=null;save();
- toast('📤 পাঠানো হয়েছে — admin approve করলেই live হবে');go('#/seller/designs')}
-function sellerEditP(id){sellerEdit=id;sDraftImg=null;sDraftFile=null;go('#/seller/upload')}
-async function sellerDelP(id){let p=prod(id),me=meSeller();if(!p||!me||p.sellerPhone!=me.phone)return;
+ if(!sellerToken()){toast('⚠ আবার seller login করুন, তারপর upload করুন',5000);return}
+ let old=sellerEdit?prod(sellerEdit):null;
+ if(old&&old.sellerPhone&&prodKind(old)!='server'&&old.sellerPhone!=me.phone&&old.sellerName!=me.shop){
+  toast('⚠ এটা আপনার ডিজাইন নয়');return}
+ let q={name:$('#sf-name').value.trim(),price:+$('#sf-price').value||0,
+  oldPrice:+$('#sf-old').value||0,cat:$('#sf-cat').value,desc:$('#sf-desc').value.trim(),
+  keywords:parseKw(($('#sf-kw')||{}).value),drive:$('#sf-link').value.trim(),
+  fileLink:$('#sf-link').value.trim(),rating:old?old.rating||0:0,
+  img:sDraftImg!==null?(sDraftImg||''):(old?old.img||'':''),
+  fileId:old?(old.fileId||old.githubFileId||''):'',fileName:old?old.fileName||'':'',
+  fileSize:old?old.fileSize||0:0};
+ if(!q.img){toast('⚠ আগে থাম্বনেইল ছবি upload করুন');return}
+ try{
+  if(sDraftFile&&!sDraftUploaded){
+   toast('☁ ZIP server storage-এ upload হচ্ছে…');
+   let j=await serverUploadZip(sDraftFile,q.name,false);
+   sDraftUploaded={fileId:j.fileId,fileName:j.name,fileSize:j.size}}
+  if(sDraftUploaded){q.fileId=sDraftUploaded.fileId;q.fileName=sDraftUploaded.fileName;q.fileSize=sDraftUploaded.fileSize}
+  q.img=await shrinkDataUrl(q.img);
+  let body=productBody(q,{status:'pending'});
+  if(old&&prodKind(old)=='server')body.id=old.id;
+  await serverCall('/seller/products',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+sellerToken()},
+   body:JSON.stringify(body)});
+  if(old&&prodKind(old)=='local')markMigrated(old.id);
+  sDraftImg=null;sDraftFile=null;sDraftUploaded=null;sellerEdit=null;save();
+  await loadSellerData(true);loadServerData(true);
+  toast('📤 Server-এ পাঠানো হয়েছে — admin approve করলেই live হবে',5000);
+  go('#/seller/designs')}
+ catch(err){toast('⚠ Server-এ পাঠানো যায়নি: '+err.message+' — আবার Save করুন',7000)}}
+function sellerEditP(id){sellerEdit=id;sDraftImg=null;sDraftFile=null;sDraftUploaded=null;go('#/seller/upload')}
+async function sellerDelP(id){let p=prod(id),me=meSeller();if(!p||!me)return;
  if(!confirm('“'+p.name+'” মুছে ফেলবেন?'))return;
- P=P.filter(x=>x.id!=id);cart=cart.filter(i=>i.id!=id);await idbDel(id);save();vSeller('designs');toast('মুছে ফেলা হয়েছে')}
-function sellerPayoutReq(e){e.preventDefault();let me=meSeller();if(!me)return;
- let amt=+$('#sp-amt').value||0,bal=sellerBalance(me.phone);
+ if(prodKind(p)=='server'){
+  try{await serverCall('/seller/products/delete',{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+sellerToken()},
+    body:JSON.stringify({id:p.id})});
+   cart=cart.filter(i=>i.id!=id);save();
+   await loadSellerData(true);loadServerData(true);
+   vSeller('designs');toast('মুছে ফেলা হয়েছে (server থেকে)')}
+  catch(e){toast('⚠ Server থেকে মোছা যায়নি: '+e.message,5000)}
+  return}
+ LOCAL_P=LOCAL_P.filter(x=>x.id!=id);P=P.filter(x=>x.id!=id);
+ cart=cart.filter(i=>i.id!=id);await idbDel(id);save();vSeller('designs');toast('মুছে ফেলা হয়েছে')}
+async function sellerPayoutReq(e){e.preventDefault();let me=meSeller();if(!me)return;
+ let amt=+$('#sp-amt').value||0,bkash=$('#sp-bkash').value.trim();
+ let nums=sellerServerNums(me),bal=nums?nums.withdrawable:sellerBalance(me.phone);
  if(amt<=0||amt>bal){toast('⚠ তোলা যাবে সর্বোচ্চ '+money(bal));return}
- me.bkash=$('#sp-bkash').value.trim();me.payouts=me.payouts||[];
- me.payouts.unshift({date:new Date().toLocaleDateString('bn-BD'),amount:amt,bkash:me.bkash,status:'Requested'});
- save();toast('💸 Payout request পাঠানো হয়েছে');
- window.open('https://wa.me/'+WA+'?text='+encodeURIComponent('আমি '+me.shop+' ('+(me.contactPhone||me.email||me.phone)+') — payout চাই: '+money(amt)+' · bKash: '+me.bkash),'_blank');
- vSeller('payout')}
+ if(!sellerToken()){toast('⚠ আবার seller login করুন',5000);return}
+ try{await serverCall('/seller/payout',{method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+sellerToken()},
+   body:JSON.stringify({amount:amt,bkash})});
+  me.bkash=bkash;save();
+  await loadSellerData(true);
+  toast('💸 Payout request server-এ পাঠানো হয়েছে — admin bKash-এ পাঠিয়ে দেবেন',5000);
+  vSeller('payout')}
+ catch(err){toast('⚠ Payout request যায়নি: '+err.message,6000)}}
 /* admin: seller approve / reject / list / payout */
 function adminSellersHTML(){
- let pend=P.filter(p=>p.status=='pending');
+ let pend=(ADMIN_P||P).filter(p=>p.status=='pending');
  let h=`<h2>🧑‍🎨 Sellers (${sellers.length})</h2>
  <div class="help">Seller ডিজাইন upload করলে এখানে <b>Approve</b> করলেই shop-এ live হবে। বিক্রিতে seller পায় <b>${100-commission()}%</b>, shop রাখে ${commission()}% (Settings-এ বদলানো যায়)।</div>
  <h3 style="margin:6px 0 12px">⏳ Approve বাকি (${pend.length})</h3>`;
  h+=pend.length?`<table class="atable"><tr><th>ছবি</th><th>ডিজাইন</th><th>Seller</th><th>দাম</th><th>ফাইল</th><th>কাজ</th></tr>
  ${pend.map(p=>`<tr><td>${miniThumb(p,'athumb')}</td>
  <td><b>${esc(p.name)}</b><br><small>${esc(p.cat)}${p.desc?' · '+esc(p.desc):''}</small></td>
- <td>${esc(p.sellerName||'')}<br><small>${esc(p.sellerPhone||'')}</small></td>
+ <td>${esc(p.sellerShop||p.sellerName||'')}<br><small>${esc(p.sellerAcct||p.sellerPhone||'')}</small></td>
  <td>${money(p.price)}<br><small>seller পাবে ${money(sellerShare(p.price))}</small></td>
- <td>${p.fileName?'📎 <small>'+esc(p.fileName)+'</small>':p.fileLink?'🔗 <small>Link আছে</small>':'<small style="color:#a33">ফাইল নেই</small>'}</td>
- <td style="white-space:nowrap"><button class="abtn green" onclick="approveProduct(${p.id})">✓ Approve</button>
- <button class="abtn red" onclick="rejectProduct(${p.id})">✕ Reject</button></td></tr>`).join('')}</table>`
+ <td>${p.fileName?'📎 <small>'+esc(p.fileName)+'</small>':(p.fileId||p.githubFileId)?'<small>☁ Server-এ ZIP আছে</small>':p.fileLink?'🔗 <small>Link আছে</small>':'<small style="color:#a33">ফাইল নেই</small>'}</td>
+ <td style="white-space:nowrap"><button class="abtn green" onclick="approveProduct(${qid(p.id)})">✓ Approve</button>
+ <button class="abtn red" onclick="rejectProduct(${qid(p.id)})">✕ Reject</button></td></tr>`).join('')}</table>`
  :'<div class="notice">Approve বাকি কোনো ডিজাইন নেই।</div>';
  h+=`<h3 style="margin:26px 0 12px">সব Seller</h3>`;
  h+=sellers.length?`<table class="atable"><tr><th>Seller</th><th>মোবাইল / bKash</th><th>ডিজাইন</th><th>বিক্রি</th><th>আয় / বাকি</th><th>কাজ</th></tr>
- ${sellers.map(x=>{let mine=P.filter(p=>p.sellerPhone==x.phone);return `<tr>
+ ${sellers.map(x=>{let mine=(ADMIN_P||P).filter(p=>p.sellerAcct==x.phone||p.sellerPhone==x.phone||(x.shop&&(p.sellerShop==x.shop||p.sellerName==x.shop)));return `<tr>
  <td><b>${esc(x.shop)}</b><br><small>${esc(x.name)} · যোগ: ${esc(x.joined||'')}</small>${x.blocked?'<br><span class="pill rej">⛔ Blocked</span>':''}</td>
  <td>${esc(x.phone)}<br><small>bKash: ${esc(x.bkash||'—')}</small></td>
  <td>${mine.filter(p=>p.status=='approved').length} live<br><small>${mine.filter(p=>p.status=='pending').length} pending</small></td>
@@ -2489,30 +2874,70 @@ function adminSellersHTML(){
  <td style="white-space:nowrap"><a class="abtn green" style="display:inline-block" target="_blank" href="https://wa.me/${x.phone.replace(/[^0-9]/g,'').replace(/^0/,'880')}">💬 WhatsApp</a>
  <button class="abtn ${x.blocked?'gold':'red'}" onclick="toggleSellerBlock('${x.phone}')">${x.blocked?'Unblock':'Block'}</button></td></tr>`}).join('')}</table>`
  :'<div class="notice">এখনো কোনো seller account খোলেনি।</div>';
- let reqs=sellers.flatMap(x=>(x.payouts||[]).map((r,idx)=>({x,r,idx}))).filter(({r})=>r.status=='Requested');
- h+=`<h3 style="margin:26px 0 12px">💸 Payout Request (${reqs.length})</h3>`;
+ let sreqs=ADMIN_PAYOUTS?ADMIN_PAYOUTS.filter(r=>/request|pending/i.test(r.status||'')):null;
+ h+=`<h3 style="margin:26px 0 12px">💸 Payout Request (${sreqs?sreqs.length:sellers.flatMap(x=>(x.payouts||[])).filter(r=>r.status=='Requested').length})</h3>`;
+ if(sreqs)h+=sreqs.length?`<table class="atable"><tr><th>তারিখ</th><th>Seller</th><th>টাকা</th><th>bKash</th><th>কাজ</th></tr>
+ ${sreqs.map(r=>`<tr><td>${esc(r.date||(r.created||'').slice(0,10))}</td>
+ <td><b>${esc(r.sellerShop||r.shop||r.sellerName||'Seller')}</b><br><small>${esc(r.sellerAcct||r.sellerPhone||r.phone||'')}</small></td>
+ <td><b>${money(+r.amount||0)}</b></td><td>${esc(r.bkash||'')}</td>
+ <td><button class="abtn green" onclick="payServerPayout(${qid(r.id)})">✓ টাকা পাঠিয়েছি</button></td></tr>`).join('')}</table>`
+ :'<div class="notice">Payout request নেই।</div>';
+ else{let reqs=sellers.flatMap(x=>(x.payouts||[]).map((r,idx)=>({x,r,idx}))).filter(({r})=>r.status=='Requested');
  h+=reqs.length?`<table class="atable"><tr><th>তারিখ</th><th>Seller</th><th>টাকা</th><th>bKash</th><th>কাজ</th></tr>
  ${reqs.map(({x,r,idx})=>`<tr><td>${r.date}</td><td><b>${esc(x.shop)}</b><br><small>${esc(x.phone)}</small></td>
  <td><b>${money(r.amount)}</b></td><td>${esc(r.bkash)}</td>
  <td><button class="abtn green" onclick="paySeller('${x.phone}',${idx})">✓ টাকা পাঠিয়েছি</button></td></tr>`).join('')}</table>`
- :'<div class="notice">Payout request নেই।</div>';
+ :'<div class="notice">Payout request নেই।</div>'}
  return h}
-async function approveProduct(id){let p=prod(id);
+async function approveProduct(id){let p=prod(id);if(!p)return;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+  try{await serverCall('/admin/products/status',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({id:p.id,status:'approved'})})}
+  catch(e){toast('⚠ Server approve হয়নি: '+e.message,5000);return}
+  let fid=p.fileId||p.githubFileId;
+  if(fid){try{await serverCall('/admin/approve',{method:'POST',
+     headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+     body:JSON.stringify({fileId:fid})})}
+   catch(e){toast('⚠ Design live হয়েছে, কিন্তু ZIP approve হয়নি: '+e.message,6000)}}
+  await loadServerData(true);await loadAdminProducts(true);vAdmin();
+  toast('✓ Approved — shop-এ live');return}
  if(p.githubFileId&&serverUrl()){if(needAdminKey())return;
   try{await serverCall('/admin/approve',{method:'POST',
    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
    body:JSON.stringify({fileId:p.githubFileId})})}
   catch(err){toast('⚠ Server approve হয়নি: '+err.message);return}}
- p.status='approved';p.active=true;delete p.rejectReason;save();vAdmin();toast('✓ Approved — shop-এ live')}
-async function rejectProduct(id){let p=prod(id);let r=prompt('Reject-এর কারণ লিখুন (seller দেখবে):','ছবি/ফাইল ঠিক করে আবার পাঠান');if(r===null)return;
+ p.status='approved';p.active=true;delete p.rejectReason;syncLocal(p);save();vAdmin();toast('✓ Approved — shop-এ live')}
+async function rejectProduct(id){let p=prod(id);if(!p)return;
+ let r=prompt('Reject-এর কারণ লিখুন (seller দেখবে):','ছবি/ফাইল ঠিক করে আবার পাঠান');if(r===null)return;
+ if(prodKind(p)=='server'){
+  if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+  try{await serverCall('/admin/products/status',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+    body:JSON.stringify({id:p.id,status:'rejected',rejectReason:r})})}
+  catch(e){toast('⚠ Server-এ reject হয়নি: '+e.message,5000);return}
+  let fid=p.fileId||p.githubFileId;
+  if(fid){try{await serverCall('/admin/reject',{method:'POST',
+     headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+     body:JSON.stringify({fileId:fid})})}catch(e){}}
+  await loadServerData(true);await loadAdminProducts(true);vAdmin();
+  toast('✕ Rejected — seller কারণ দেখতে পাবে');return}
  if(p.githubFileId&&serverUrl()&&adminKey()){try{await serverCall('/admin/reject',{method:'POST',
    headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
    body:JSON.stringify({fileId:p.githubFileId})})}catch(err){toast('⚠ Server-এ reject হয়নি: '+err.message)}}
- p.status='rejected';p.rejectReason=r;save();vAdmin();toast('✕ Rejected')}
+ p.status='rejected';p.rejectReason=r;syncLocal(p);save();vAdmin();toast('✕ Rejected')}
 function toggleSellerBlock(ph){let x=sellerByPhone(ph);if(!x)return;x.blocked=!x.blocked;save();vAdmin();
  toast(x.blocked?'⛔ Seller block করা হয়েছে — তার ডিজাইন লুকিয়ে গেছে':'✓ Seller unblock হয়েছে')}
 function paySeller(ph,idx){let x=sellerByPhone(ph);if(!x||!x.payouts[idx])return;
  x.payouts[idx].status='Paid';save();vAdmin();toast('✓ Payout সম্পন্ন বলে ধরা হয়েছে')}
+async function payServerPayout(id){
+ if(!adminKey()){toast('⚠ '+ADMIN_KEY_MSG,6000);return}
+ try{await serverCall('/admin/payouts/status',{method:'POST',
+   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
+   body:JSON.stringify({id,status:'paid'})});
+  await loadAdminPayouts(true);vAdmin();toast('✓ Payout সম্পন্ন — seller দেখতে পাবে')}
+ catch(e){toast('⚠ Server-এ হয়নি: '+e.message,5000)}}
 
 /* v7.1: ফোনে table card-এর প্রতিটা ঘরে header label বসানো */
 function labelTables(){document.querySelectorAll('table.atable').forEach(t=>{
@@ -2600,7 +3025,7 @@ function revPaneHTML(p){
   ?`<div class="revform"><h3>⭐ আপনার review দিন</h3>
     <div class="starpick" id="starpick">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=revPick?'on':''}" onclick="revPick=${i};document.querySelectorAll('#starpick button').forEach((b,j)=>b.classList.toggle('on',j<${i}))" aria-label="${i} star">★</button>`).join('')}</div>
     <textarea id="rev-text" rows="3" maxlength="1000" placeholder="ডিজাইনটা কেমন লেগেছে লিখুন…">${mine?esc(mine.text):''}</textarea>
-    <button class="abtn green" style="width:100%;padding:13px;margin-top:12px;font-size:16px" onclick="submitReview(${p.id},this)">${mine?'Review বদলে Save করুন':'Review পাঠান'}</button>
+    <button class="abtn green" style="width:100%;padding:13px;margin-top:12px;font-size:16px" onclick="submitReview(${qid(p.id)},this)">${mine?'Review বদলে Save করুন':'Review পাঠান'}</button>
     <small style="color:#888">একজন এক design-এ একটাই review — আবার দিলে আগেরটাই বদলে যাবে।</small></div>`
   :`<div class="revform"><h3>⭐ Review দিতে login করুন</h3><p style="color:#555;line-height:1.8">Spam ঠেকাতে শুধু account থাকা user-রাই review দিতে পারে।</p><button class="abtn green" style="padding:12px 22px" onclick="go('#/my-account')">Login / Account খুলুন</button></div>`;
  return `<div id="revpane-${p.id}">${list}${form}</div>`}
@@ -2632,7 +3057,7 @@ async function loadAdminReviews(){
  box.innerHTML='<p>আসছে…</p>';
  try{let j=await serverCall('/admin/reviews',{headers:{'X-Admin-Key':adminKey()}});
   box.innerHTML=j.reviews.length?`<table class="atable"><tr><th>ডিজাইন</th><th>কে দিয়েছে</th><th>Rating</th><th>Review</th><th>তারিখ</th><th>কাজ</th></tr>
-  ${j.reviews.map(r=>{let p=prod(+r.productId);return `<tr><td>${p?`<a href="#/product/${p.id}">${esc(p.name)}</a>`:'Design #'+esc(r.productId)}</td>
+  ${j.reviews.map(r=>{let p=prod(r.productId);return `<tr><td>${p?`<a href="#/product/${encodeURIComponent(p.id)}">${esc(p.name)}</a>`:'Design #'+esc(r.productId)}</td>
   <td>${esc(r.name)}<br><small>${esc(r.phone||'')}</small>${r.verified?'<br><small style="color:#0B6B2F;font-weight:800">✓ কেনা ক্রেতা</small>':''}</td>
   <td>${revStars(r.rating)}</td><td>${esc(r.text)}</td><td>${esc(String(r.created||'').slice(0,10))}</td>
   <td><button class="abtn red" onclick="delReview('${esc(r.productId)}','${esc(r.id)}')">🗑 মুছুন</button></td></tr>`}).join('')}</table>`
@@ -2722,7 +3147,7 @@ setSEO(path,params);
 $('#menu').innerHTML=menuHTML(h);
 if(path=='/'||path=='')vHome();
 else if(path=='/shop')vShop(params);
-else if(path.startsWith('/product/')){gsel=0;tab='desc';vProduct(+path.split('/')[2])}
+else if(path.startsWith('/product/')){gsel=0;tab='desc';vProduct(decodeURIComponent(path.split('/')[2]||''))}
 else if(path=='/cart')vCart();
 else if(path=='/checkout')vCheckout();
 else if(path=='/my-account')vAccount('');
@@ -2740,7 +3165,7 @@ addEventListener('hashchange',()=>route());
 function suggest(q){let box=$('#suggest');if(!box)return;q=(q||'').trim();
  if(!q){box.classList.remove('on');box.innerHTML='';return}
  let hits=liveP().filter(p=>p.name.includes(q)||p.cat.includes(q)).slice(0,6);
- box.innerHTML=hits.length?hits.map(p=>`<a href="#/product/${p.id}" onclick="document.getElementById('suggest').classList.remove('on')"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')
+ box.innerHTML=hits.length?hits.map(p=>`<a href="#/product/${encodeURIComponent(p.id)}" onclick="document.getElementById('suggest').classList.remove('on')"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')
  :'<a href="#/shop"><span>কিছু পাওয়া যায়নি — সব ডিজাইন দেখুন</span><b>→</b></a>';
  box.classList.add('on')}
 document.addEventListener('click',e=>{let b=$('#suggest');if(b&&!e.target.closest('.searchbox'))b.classList.remove('on')});
@@ -2763,9 +3188,9 @@ function addCartFx(e,id,btn,qty=1){addCart(id,qty);rippleFx(e,btn);
  toast('কার্টে যোগ হয়েছে ✓');renderDrawer()}
 function renderDrawer(){let d=$('#drawer');if(!d)return;
  d.innerHTML=`<header><b>🛒 আপনার কার্ট (${cart.reduce((s,i)=>s+i.qty,0)})</b><button class="x" onclick="closeDrawer()">✕</button></header>
- <div class="items">${cart.length?cart.map(i=>{let p=prod(i.id);return `<div class="ditem">${miniThumb(p,'tthumb')}
+ <div class="items">${cart.length?cart.filter(i=>prod(i.id)).map(i=>{let p=prod(i.id);return `<div class="ditem">${miniThumb(p,'tthumb')}
  <div style="flex:1"><b>${esc(p.name)}</b><br><span>${money(p.price)} × ${i.qty}</span></div>
- <button class="remove" title="সরান" onclick="rmCart(${p.id});renderDrawer()">×</button></div>`}).join('')
+ <button class="remove" title="সরান" onclick="rmCart(${qid(p.id)});renderDrawer()">×</button></div>`}).join('')
  :'<p style="text-align:center;padding:44px 10px;font-weight:700;color:#0B0B3D">Your cart is currently empty!</p>'}</div>
  ${ggCartNote()}<div class="foot2"><div class="row"><span>Subtotal</span><span>${money(cartTotal())}</span></div>
  <button class="bigbtn" onclick="closeDrawer();go('#/checkout')">Proceed to checkout</button>
@@ -2899,7 +3324,8 @@ async function retryGg(orderId,idx){
   toast(j.delivery.status=='delivered'?'✅ Delivery হয়ে গেছে':'⏳ এখনো pending'+(j.delivery.error?' — '+j.delivery.error:''));
   loadGgPending();
  }catch(err){toast('⚠ '+err.message)}}
-applySettings();route();loadGgsoma();
+applySettings();{let _cs=cacheGet('td_server_settings');if(_cs)applyPublicSettings(_cs)}
+route();loadServerData();loadGgsoma();if(buyerToken())loadBuyerOrders();
 
 
 /* ===== v5 mobile nav ===== */
