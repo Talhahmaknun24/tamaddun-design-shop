@@ -304,9 +304,9 @@ button:active{transform:scale(.96)}
 .card:hover .thumb:before,.plain:hover .thumb:before{transform:translateX(120%)}
 .thumb .star{transition:.45s var(--ease);z-index:3}
 .card:hover .thumb .star{transform:rotate(72deg) scale(1.3)}
-.quick{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#050b33e8;color:#fff;border:0;border-radius:8px;padding:11px;font-weight:700;opacity:0;transform:translateY(16px);transition:.32s var(--ease)}
+.quick{position:absolute;left:auto;right:8px;bottom:8px;z-index:4;background:rgba(255,255,255,.18);color:#11113D;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;opacity:0;transform:translateY(6px);transition:.32s var(--ease);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-shadow:0 1px 6px rgba(255,255,255,.8)}
 .card:hover .quick,.plain:hover .quick{opacity:1;transform:none}
-.quick:hover{background:#D98A00}
+.quick:hover{background:rgba(255,255,255,.45)}
 .cbody h3 a{transition:.25s}.cbody h3 a:hover{color:#D98A00}
 .stars{color:#E88900;text-align:center;font-size:14px;letter-spacing:2px;margin:-4px 0 8px}
 .stars .off{color:#d8c690}
@@ -413,7 +413,7 @@ table.cart tr{transition:.25s}table.cart tr:hover{background:#FFF8E1}
 @keyframes rip{to{transform:scale(3.2);opacity:0}}
 .spin{display:inline-block;width:17px;height:17px;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media(hover:none){.quick{opacity:1;transform:none;position:static;margin-top:10px;background:#050b33}}
+@media(hover:none){.quick{opacity:.85;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 
@@ -458,7 +458,7 @@ img,table{max-width:100%}
  .crow{flex-wrap:wrap}.price{width:100%;text-align:center;margin:0 0 8px;font-size:16px}
  .cartbtn,.buy{flex:1;height:44px}
  .thumb{padding:16px 10px}.thumb .big{font-size:21px}.thumb small{font-size:11px;padding:3px 10px}
- .quick{padding:9px;font-size:13px}
+ .quick{padding:3px 8px;font-size:10px}
  .trendstrip .wrap{gap:16px}.trendstrip h2{font-size:23px}
  .titems{flex-direction:column;gap:6px;width:100%}
  .titem{padding:6px}.titem .tc{width:56px;height:56px}
@@ -985,7 +985,7 @@ const commission=()=>Math.max(0,Math.min(90,+S.commission||0));
 const sellerShare=amt=>Math.round(amt*(100-commission()))/100;
 const $=s=>document.querySelector(s),app=$('#app');
 const money=n=>n.toFixed(2)+'৳';
-let GG=[];try{GG=JSON.parse(localStorage.td_ggsoma||'[]')}catch(e){GG=[]}
+let GG=[];try{localStorage.removeItem('td_ggsoma');cart=cart.filter(i=>!(+i.id>=800000&&+i.id<900000))}catch(e){} /* ডিজিটাল সার্ভিস এই shop থেকে সরানো হয়েছে (2026-12-18) — পরে আলাদা site-এ যাবে */
 const prod=id=>P.find(p=>p.id==id)||(ADMIN_P||[]).find(p=>p.id==id)||(SELLER_P||[]).find(p=>p.id==id)||LOCAL_P.find(p=>p.id==id)||GG.find(p=>p.id==id);
 const grad=p=>{let h=0;for(let ch of String(p.id))h=(h*31+ch.charCodeAt(0))>>>0;let c=PAL[h%PAL.length];return `background:linear-gradient(155deg,${c[1]},${c[0]})`};
 const qid=id=>"'"+String(id).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
@@ -1069,7 +1069,7 @@ return dd('Categories',CATS().map(c=>[c,'#/shop?cat='+encodeURIComponent(c)]),'#
 +dd('MAHFIL',[['মাহফিল পোস্টার','#/shop?cat='+encodeURIComponent('মাহফিল')],['মাহফিল খাম','#/shop?cat='+encodeURIComponent('খাম')],['হ্যান্ডবিল','#/shop?cat='+encodeURIComponent('হ্যান্ডবিল')]],'#/shop?cat='+encodeURIComponent('মাহফিল'))
 +dd('Madrasah-School',[['ভর্তি পোস্টার','#/shop?cat='+encodeURIComponent('ভর্তি')],['প্রসপেক্টাস','#/shop?cat='+encodeURIComponent('প্রসপেক্টাস')],['রেজাল্ট / বেতন কার্ড','#/shop?cat='+encodeURIComponent('কার্ড')]],'#/shop?cat='+encodeURIComponent('ভর্তি'))
 +dd('Official',[['কার্ড ডিজাইন','#/shop?cat='+encodeURIComponent('কার্ড')],['লোগো ডিজাইন','#/shop?q='+encodeURIComponent('লোগো')],['খাম ডিজাইন','#/shop?cat='+encodeURIComponent('খাম')]],'#/shop?cat='+encodeURIComponent('কার্ড'))
-+(GG.length?plain('💎 ডিজিটাল সার্ভিস','#/shop?cat='+encodeURIComponent('ডিজিটাল সার্ভিস')):'')+plain('Free','#/shop?free=1')+plain('Exclusive','#/shop?exclusive=1')
++plain('Free','#/shop?free=1')+plain('Exclusive','#/shop?exclusive=1')
 +plain('My Account','#/my-account')+plain('🧑‍🎨 Become a Seller','#/become-seller')+plain('Checkout','#/checkout')+plain('Cart','#/cart')}
 function dropTap(e,a){if(matchMedia('(hover:none)').matches){let mi=a.parentElement;if(!mi.classList.contains('open')){e.preventDefault();document.querySelectorAll('.mi.open').forEach(x=>x.classList.remove('open'));mi.classList.add('open');return false}}return true}
 
@@ -1088,9 +1088,6 @@ app.innerHTML=`
 </div></div></section>
 <div class="wrap section"><div class="grid">${liveP().slice(0,15).map(card).join('')}</div>
 <button class="seemore" onclick="go('#/shop')">See More</button></div>
-${GG.length?`<div class="wrap section"><h2 style="font-family:'Baloo Da 2';color:#11113D;margin-bottom:14px">💎 ডিজিটাল সার্ভিস — ChatGPT, YouTube Premium, Spotify সহ</h2>
-<div class="grid">${GG.slice(0,8).map(card).join('')}</div>
-<button class="seemore" onclick="go('#/shop?cat='+encodeURIComponent('ডিজিটাল সার্ভিস'))">সব ডিজিটাল সার্ভিস দেখুন</button>`:''}
 <div class="wrap section" style="padding-top:0">
 <div class="sharerow"><a class="fb" href="https://www.facebook.com/sharer/sharer.php" target="_blank" title="Share on Facebook">f</a><a class="wa2" href="https://wa.me/?text=${encodeURIComponent('তামাদ্দুন ডিজাইন — Tamaddun Design')}" target="_blank" title="Share on WhatsApp">✆</a></div></div>
 <section class="sellbanner"><div class="grow"><h2>🧑‍🎨 আপনার ডিজাইন বিক্রি করুন!</h2>
@@ -1107,7 +1104,7 @@ function sortGo(v){let [path,qs]=(location.hash||'#/shop').slice(1).split('?');l
 function titleBand(t){return `<div class="titleband"><h1>${t}</h1></div>`}
 function vShop(params){
 let cat=params.get('cat')||'',q=params.get('q')||'',sort=params.get('sort')||'default',free=params.get('free'),excl=params.get('exclusive');
-let list=[...liveP(),...GG].filter(p=>(!cat||p.cat==cat)&&(!q||(p.name+' '+p.cat+' '+(p.desc||'')+' '+kwList(p).join(' ')).toLowerCase().includes(q.toLowerCase()))&&(!free||p.price==0)&&(!excl||p.rating>=5));
+let list=liveP().filter(p=>(!cat||p.cat==cat)&&(!q||(p.name+' '+p.cat+' '+(p.desc||'')+' '+kwList(p).join(' ')).toLowerCase().includes(q.toLowerCase()))&&(!free||p.price==0)&&(!excl||p.rating>=5));
 if(sort=='price-asc')list=[...list].sort((a,b)=>a.price-b.price);
 if(sort=='price-desc')list=[...list].sort((a,b)=>b.price-a.price);
 if(sort=='rating')list=[...list].sort((a,b)=>b.rating-a.rating);
@@ -1115,11 +1112,10 @@ if(sort=='newest')list=[...list].reverse();
 const qs=o=>{let u=new URLSearchParams();let m={cat,q,sort,free:free||'',exclusive:excl||'',...o};Object.entries(m).forEach(([k,v])=>{if(v)u.set(k,v)});return '#/shop?'+u};
 app.innerHTML=titleBand('Shop')+`<div class="wrap page">
 <div class="chips"><button class="${!cat&&!free&&!excl?'on':''}" onclick="go('#/shop')">সব ডিজাইন (${P.length})</button>
-${GG.length?`<button class="${cat=='ডিজিটাল সার্ভিস'?'on':''}" onclick="go('#/shop?cat='+encodeURIComponent('ডিজিটাল সার্ভিস'))">💎 ডিজিটাল সার্ভিস (${GG.length})</button>`:''}
 ${CATS().map(c=>`<button class="${cat==c?'on':''}" onclick="go('${qs({cat:c,free:'',exclusive:''})}')">${c} (${P.filter(p=>p.cat==c).length})</button>`).join('')}
 <button class="${free?'on':''}" onclick="go('#/shop?free=1')">Free</button>
 <button class="${excl?'on':''}" onclick="go('#/shop?exclusive=1')">Exclusive</button></div>
-<div class="toolbar"><span>Showing ${list.length} of ${P.length+GG.length} results${q?` — “${q}”`:''}</span>
+<div class="toolbar"><span>Showing ${list.length} of ${P.length} results${q?` — “${q}”`:''}</span>
 <select onchange="sortGo(this.value)">
 <option value="default" ${sort=='default'?'selected':''}>Default sorting</option>
 <option value="newest" ${sort=='newest'?'selected':''}>Sort by latest</option>
@@ -1317,10 +1313,9 @@ ${resetPanelHTML('buyer')}</div>`;return}
 if(sub=='orders')acctShell('#/my-account/orders',orders.length?`<table class="cart"><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${orders.map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.items.map(i=>esc(i.name)).join(', ')}</small>${o.trxId?'<br><small>TrxID: '+esc(o.trxId)+'</small>':''}</td><td>${o.date}</td><td><span class="pill ${o.status=='Completed'?'done':o.status=='Cancelled'?'cancel':o.status=='On hold'?'hold':'proc'}">${o.status=='Cancelled'?'❌ Cancelled (বাতিল)':o.status}</span>${o.status=='Completed'&&o.autoPaid?'<br><small>✅ bKash automatic যাচাই</small>':''}</td><td>${money(o.total)} for ${o.items.length} item</td></tr>`).join('')}</table>`
  +orders.filter(o=>o.serverOrderId&&o.status!='Completed'&&o.status!='Cancelled').map(o=>`<div class="notice" style="margin-top:16px">⏳ <b>Order #${o.no}</b> — ${o.trxId?'TrxID জমা আছে, টাকা পৌঁছালেই নিজে Completed হবে।':'bKash পেমেন্টের TrxID বসান, টাকা পৌঁছালেই নিজে Completed হবে।'}${o.paymentError=='amount-mismatch'?'<br><b style="color:#a33">⚠ টাকার অঙ্ক মেলেনি — ঠিক '+money(o.total)+' পাঠাতে হবে।</b>':o.paymentError=='trx-used'?'<br><b style="color:#a33">⚠ এই TrxID আগেই ব্যবহার হয়েছে।</b>':''}${trxBoxHTML(o)}</div>`).join('')
  :'<div class="notice">No order has been made yet.</div><button class="bigbtn" style="max-width:260px" onclick="go(\'#/shop\')">Browse products</button>');
-else if(sub=='downloads'){acctShell('#/my-account/downloads','<div id="ggdeliveries"></div>'+(orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
-?i.kind=='ggsoma'?`<div class="notice">💎 <b>${esc(i.name)}</b> <small>(Order #${o.no})</small> — delivery নিচে/উপরে <b>ডিজিটাল সার্ভিস Delivery</b> অংশে দেখুন।</div>`
-:`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${qid(i.id||0)},'${esc(i.name).replace(/'/g,'')}','${esc(i.fileId||'')}')">⬇ Download</button></div>`
-:`<div class="notice">⏳ <b>${esc(i.name)}</b> — bKash পেমেন্ট যাচাই হলেই ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small>${o.serverOrderId&&o.status!='Cancelled'?'<br><a href="#/my-account/orders" style="color:#075E26;font-weight:700">Orders-এ TrxID দিন / অবস্থা দেখুন →</a>':''}</div>`).join(''):'<div class="notice">No downloads available yet.</div>'));loadMyDeliveries()}
+else if(sub=='downloads'){acctShell('#/my-account/downloads',(orders.length?orders.flatMap(o=>o.items.map(i=>({o,i}))).map(({o,i})=>o.status=='Completed'
+?`<div class="notice" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1">⬇ <b>${esc(i.name)}</b> <small>(Order #${o.no})</small></span><button class="dlbtn" onclick="downloadProduct(${qid(i.id||0)},'${esc(i.name).replace(/'/g,'')}','${esc(i.fileId||'')}')">⬇ Download</button></div>`
+:`<div class="notice">⏳ <b>${esc(i.name)}</b> — bKash পেমেন্ট যাচাই হলেই ডাউনলোড খুলবে <small>(Order #${o.no} · ${o.status})</small>${o.serverOrderId&&o.status!='Cancelled'?'<br><a href="#/my-account/orders" style="color:#075E26;font-weight:700">Orders-এ TrxID দিন / অবস্থা দেখুন →</a>':''}</div>`).join(''):'<div class="notice">No downloads available yet.</div>'))}
 else if(sub=='addresses')acctShell('#/my-account/addresses',`<p style="line-height:1.8">Checkout-এ এই ঠিকানাই ব্যবহার হবে।</p><h3 style="margin:16px 0 8px;font-family:'Baloo Da 2';color:#11113D">Billing address</h3><p>${esc(user.name)}<br>${esc(user.phone||user.email||'')}</p>`);
 else if(sub=='details')acctShell('#/my-account/details',accountSettingsHTML('buyer',user));
 else acctShell('#/my-account',`<p style="line-height:1.9">Hello <b>${user.name}</b> (not ${user.name}? <a href="#" onclick="logout();return false" style="color:#9A5B00;font-weight:700">Log out</a>)<br><br>
@@ -2035,7 +2030,7 @@ function tdChatContext(){
  let items=liveP().slice(0,60).map(p=>'- '+p.name+' ('+p.cat+') — '+(+p.price?money(+p.price):'ফ্রি')).join('\n');
  let pays=[['bKash',S.bkash],['Nagad',S.nagad],['Rocket',S.rocket]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(', ');
  let waLocal=WA.replace(/^880/,'0');
- return 'তুমি "তামাদ্দুন ডিজাইন" (Tamaddun Design) shop-এর AI সহকারী। ডিজাইন ছাড়াও ডিজিটাল সার্ভিস (ChatGPT, Gemini, YouTube Premium, Spotify, Telegram Premium, Canva ইত্যাদি subscription) বিক্রি হয় — পেমেন্ট যাচাই হলেই delivery automatic My Account-এ পৌঁছায়। '+(GG.length?'এখনকার ডিজিটাল সার্ভিস: '+GG.slice(0,15).map(p=>p.name+' '+money(p.price)).join('; ')+'. ':'')+' এই shop-এ মসজিদ ও মাদরাসার জন্য প্রিন্ট-রেডি ডিজাইন বিক্রি হয় — '
+ return 'তুমি "তামাদ্দুন ডিজাইন" (Tamaddun Design) shop-এর AI সহকারী। এই shop-এ শুধু ডিজাইন বিক্রি হয়, কোনো ডিজিটাল সার্ভিস/subscription বিক্রি হয় না। এই shop-এ মসজিদ ও মাদরাসার জন্য প্রিন্ট-রেডি ডিজাইন বিক্রি হয় — '
   +CATS().join(', ')+' ক্যাটাগরি। ডিজাইনগুলো editable (নাম/তারিখ/লেখা বদলানো যায়)।\n'
   +'এখনকার ডিজাইন ও দাম (শুধু এগুলোই বলবে, তালিকার বাইরে কোনো ডিজাইন বা দাম বানিয়ে বলবে না):\n'+items+'\n'
   +'অর্ডারের নিয়ম: পছন্দের ডিজাইনে Buy Now চাপুন বা Cart-এ নিয়ে Checkout করুন, নাম/মোবাইল/ঠিকানা দিন, '
@@ -2051,11 +2046,9 @@ function tdChatContext(){
 function tdChatIntent(raw){
  let t=String(raw||'').toLowerCase();
  let has=(...ws)=>ws.some(w=>t.includes(w));
- if(/chatgpt|gemini|youtube premium|spotify|telegram premium|canva|subscription|ডিজিটাল|digital service|netflix|prime video/i.test(raw)){
-  let hits=GG.filter(p=>raw.toLowerCase().split(/\s+/).some(w=>w.length>3&&p.name.toLowerCase().includes(w))).slice(0,6);
-  let list=(hits.length?hits:GG.slice(0,6));
-  return{text:'💎 **ডিজিটাল সার্ভিস** — পেমেন্ট (bKash) যাচাই হলেই account/code/link **automatic** আপনার My Account → Downloads-এ পৌঁছে যাবে।\n'+(list.length?list.map(p=>'• '+p.name+' — **'+money(p.price)+'**'+(p.stock===0?' (stock শেষ)':'')).join('\n'):'এখন তালিকা আসছে না — একটু পর দেখুন।'),
-   acts:[{label:'💎 ডিজিটাল সার্ভিস দেখুন',href:'#/shop?cat='+encodeURIComponent('ডিজিটাল সার্ভিস')},{label:'🛒 Cart',href:'#/cart',cls:'alt'}]}}
+ if(/chatgpt|youtube premium|spotify|telegram premium|subscription|ডিজিটাল সার্ভিস|digital service|netflix|prime video/i.test(raw)){
+  return{text:'এই shop-এ শুধু **ডিজাইন** বিক্রি হয় — ChatGPT/YouTube Premium-এর মতো ডিজিটাল সার্ভিস এখানে পাওয়া যায় না। ডিজাইন দেখতে নিচের বাটনে চাপুন 👇',
+   acts:[{label:'▦ সব ডিজাইন দেখুন',href:'#/shop'},{label:'🛒 Cart',href:'#/cart',cls:'alt'}]}}
  let wa={label:'💬 WhatsApp করুন',href:'https://wa.me/'+WA,ext:true,cls:'wa'};
  let pays=[['bKash',S.bkash],['Nagad',S.nagad],['Rocket',S.rocket]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
  /* Payout / আয় তোলা */
@@ -2235,8 +2228,6 @@ if(adminTab=='dash'){
  ${card('orders',orders.filter(o=>o.date==todayStr).length,'📅 আজকের order')}
  ${card('orders',money(lDone.reduce((s,o)=>s+o.total,0)),'💰 মোট বিক্রি (Completed)','বাতিল order ধরা হয়নি')}
  </div>
- <h3 style="color:#0B0B3D;margin:6px 0 10px">💎 ডিজিটাল সার্ভিস (GGSoma)</h3>
- <div class="acards" id="dashgg">${card('settings','—','হিসাব আসছে…','Server Admin Key লাগবে')}</div>
  <h3 style="color:#0B0B3D;margin:6px 0 10px">📈 লাভের হিসাব</h3>
  <div id="dashprofit"><div class="acards">${card('settings','—','লাভের হিসাব আসছে…','Server Admin Key লাগবে')}</div></div>
  <h3 style="color:#0B0B3D;margin:6px 0 10px">🖼 Design, Seller ও Review</h3>
@@ -2258,34 +2249,29 @@ if(adminTab=='dash'){
 ${orders.slice(0,6).map(o=>`<tr><td><b>#${o.no}</b><br><small>${o.date}</small></td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${money(o.total)}</td><td>${statusPill(o.status)}</td>
 <td><button class="abtn" onclick="goAdmin('orders')">দেখুন</button></td></tr>`).join('')||'<tr><td colspan="5">এখনো অর্ডার নেই</td></tr>'}</table>`}
 async function loadDashStats(){
- let ob=document.getElementById('dashorders'),gb=document.getElementById('dashgg');if(!ob)return;
+ let ob=document.getElementById('dashorders');if(!ob)return;
  let card=(tab,val,label,sub,red)=>`<div class="acard" style="cursor:pointer${red?';border:2px solid #d33;background:#fff2f2':''}" onclick="goAdmin('${tab}')"><b${red?' style="color:#c00"':''}>${val}</b>${label}${sub?'<br><small style="color:#666">'+sub+'</small>':''}</div>`;
- if(!adminKey()){if(gb)gb.innerHTML=card('settings','—','ডিজিটাল সার্ভিস হিসাব','Settings-এ Server Admin Key বসালে আসবে');return}
+ if(!adminKey())return;
  try{let j=await serverCall('/admin/dashboard-stats',{headers:{'X-Admin-Key':adminKey()}});
-  let o=j.orders,g=j.ggsoma;
+  let o=j.orders;
   ob.innerHTML=card('orders',o.total,'মোট order (☁ server)')
    +card('orders',o.pending,'⏳ Pending / Processing')
    +card('orders',o.completed,'✅ Completed')
    +card('orders',o.cancelled,'❌ Cancelled (বাতিল)')
    +card('orders',o.today,'📅 আজকের order')
    +card('orders',money(o.salesTotal),'💰 মোট বিক্রি (Completed)','আজকের বিক্রি '+money(o.salesToday)+' · বাতিল ধরা হয়নি');
-  if(gb)gb.innerHTML=card('settings',g.products==null?'—':g.products,'ডিজিটাল product',g.configured?'':'GGSoma key বসানো হয়নি')
-   +card('settings',g.deliveryPending,'⏳ Delivery pending',g.deliveryPending?'Settings → Pending Delivery → Retry':'',g.deliveryPending>0)
-   +card('settings',g.deliveryDone,'✅ Delivery হয়ে গেছে','বাতিল delivery '+g.deliveryCancelled+'টা')
-   +card('settings',g.balance==null?'—':'$'+(+g.balance).toFixed(2),'💰 GGSoma balance',g.balance==null?'balance জানা যায়নি':g.balance<5?'⚠ Balance কম — bot-এ টাকা ভরুন':'',g.balance!=null&&g.balance<5);
   let pb=document.getElementById('dashprofit');
   if(pb&&j.profit){let row=(label,b)=>`<tr><td><b>${label}</b>${b.estimated?'<br><small style="color:#a60">আনুমানিক খরচ '+b.estimated+'টা</small>':''}</td>
-   <td>বিক্রি ${money(b.digitalSales)}<br><small>খরচ $${(+b.digitalCostUsd).toFixed(2)} ≈ ${money(b.digitalCostBdt)}</small><br><b>লাভ ${money(b.digitalProfit)}${b.digitalProfitPct==null?'':' ('+b.digitalProfitPct+'%)'}</b></td>
    <td>নিজের ${money(b.ownDesignSales)}<br><small>পুরোটাই আয়</small></td>
    <td>বিক্রি ${money(b.sellerDesignSales)}<br><small>seller-কে ${money(b.sellerDue)}</small><br><b>commission ${money(b.commissionProfit)}</b></td>
    <td>আয় ${money(b.income)}<br><small>খরচ ${money(b.cost)}</small><br><b style="font-size:18px;color:${b.net>=0?'#0B6B2F':'#c00'}">নিট লাভ ${money(b.net)}</b></td></tr>`;
-   pb.innerHTML='<table class="atable"><tr><th>সময়</th><th>💎 ডিজিটাল সার্ভিস</th><th>🖼 নিজের design</th><th>🧑‍🎨 Seller design</th><th>সব মিলিয়ে</th></tr>'
+   pb.innerHTML='<table class="atable"><tr><th>সময়</th><th>🖼 নিজের design</th><th>🧑‍🎨 Seller design</th><th>সব মিলিয়ে</th></tr>'
     +row('আজ',j.profit.today)+row('এই মাস',j.profit.month)+row('মোট',j.profit.all)+'</table>'
-    +'<p style="color:#666;line-height:1.7;margin-top:8px">হিসাবের নিয়ম: শুধু <b>Completed</b> order ধরা হয়; ডিজিটাল সার্ভিসের লাভ <b>delivery সফল হলেই</b> ধরা হয় — pending/cancelled কখনো নয়। ডিজিটাল খরচ = GGSoma-তে কাটা ডলার × order-এর সময়ের rate। Seller design-এ seller-এর অংশ খরচ, বাকিটা shop commission। নিজের design-এর পুরো টাকাই আয়।</p>'}
+    +'<p style="color:#666;line-height:1.7;margin-top:8px">হিসাবের নিয়ম: শুধু <b>Completed</b> order ধরা হয়; pending/cancelled কখনো নয়। Seller design-এ seller-এর অংশ খরচ, বাকিটা shop commission। নিজের design-এর পুরো টাকাই আয়।</p>'}
   let rv=document.getElementById('dashrev'),ra=document.getElementById('dashrevavg');
   if(rv)rv.textContent=j.reviews.total;
   if(ra)ra.textContent=j.reviews.avg==null?'এখনো review নেই':'গড় ★ '+j.reviews.avg;
- }catch(e){if(gb)gb.innerHTML=card('settings','—','হিসাব আসেনি',esc(e.message))}}
+ }catch(e){}}
 if(adminTab=='products'){let allAdmin=ADMIN_P?[...ADMIN_P,...demoList(true),...localOnlyProducts().map(p=>({...p,_local:true}))]:P;
  let list=allAdmin.filter(p=>!adminQ||p.name.includes(adminQ)||p.cat.includes(adminQ));
  inner=`<h2>Products (${allAdmin.length})</h2>
@@ -2385,16 +2371,6 @@ if(adminTab=='settings')inner=`<h2>Settings</h2><form onsubmit="saveSettings(eve
 <small>Site-এ ভাসমান AI chat বাটন আসবে — user-রা design, order বা সাধারণ বিষয়ে প্রশ্ন করতে পারবে। এই browser-এ key বসানো থাকলেই chat উত্তর দেবে।</small></div>
 <div class="afield"><label>নতুন Admin Password</label><input id="s-pass" type="password" placeholder="বদলাতে না চাইলে খালি রাখুন"></div>
 <button class="abtn green" type="submit" style="width:100%;padding:14px;font-size:16px">💾 Save Changes</button></div></form>
-<div class="apanel" style="max-width:620px"><h3>💎 GGSoma ডিজিটাল সার্ভিস</h3>
-<p style="color:#666;line-height:1.7">GGSoma-র product (ChatGPT, YouTube Premium, Spotify…) shop-এ <b>ডিজিটাল সার্ভিস</b> হিসেবে দেখাবে। দাম টাকায় নিজে বসবে: <b>ডলার × rate × (1+margin%)</b> — rate/margin বদলালে <b>সব product-এর দাম একসাথে</b> বদলাবে। নিচে <b>প্রতিটা product-এর আলাদা দাম</b>ও বসাতে পারবেন — আলাদা দাম বসালে ওই product-এর দাম সেটাই থাকবে, rate/margin বদলালেও বদলাবে না। Buyer পেমেন্ট করলে server নিজে GGSoma-তে order দিয়ে delivery পৌঁছে দেবে। <b>GGSoma balance-এ টাকা থাকতে হবে</b> (bot-এ Binance Pay/USDT দিয়ে ভরুন) — balance কম হলে delivery pending থাকবে, এখান থেকে retry করা যাবে। API key Cloudflare secret <b>GGSOMA_API_KEY</b>-তে থাকে, এখানে বসাতে হয় না।</p>
-<label style="display:flex;gap:10px;align-items:center;font-weight:700;color:#0B0B3D"><input type="checkbox" id="gg-enabled" checked style="width:20px;height:20px"> ডিজিটাল সার্ভিস চালু রাখুন</label>
-<div class="arow"><div class="afield"><label>ডলার rate (টাকা/$)</label><input id="gg-rate" type="number" min="1" value="125"></div>
-<div class="afield"><label>লাভ margin (%)</label><input id="gg-margin" type="number" min="0" value="20"></div></div>
-<div class="atools"><button type="button" class="abtn green" onclick="saveGgSettings()">💾 GGSoma Settings Save</button>
-<button type="button" class="abtn gold" onclick="loadGgBalance()">💰 GGSoma Balance দেখুন</button>
-<button type="button" class="abtn ghost" onclick="loadGgPending()">⏳ Pending Delivery দেখুন</button>
-<button type="button" class="abtn gold" onclick="loadGgProducts()">🏷 Product-এর দাম বদলান</button></div>
-<div id="ggadmin" style="margin-top:12px"></div><div id="ggproducts" style="margin-top:12px"></div></div>
 <div class="apanel" style="max-width:620px"><h3>☁ Server-এ আসা Seller File</h3>
 <p style="color:#666;line-height:1.7">Seller অন্য ফোন থেকে ZIP upload করলে তা GitHub / Cloudflare storage-এ জমা হয় (একটা ভরলে অন্যটায়)। এখান থেকে দেখে Approve করলেই shop-এ live হবে। ক্রেতা order Completed (অনুমতি) পেলেই সরাসরি download পাবে — কোনো code বানাতে হবে না।</p>
 <button type="button" class="abtn green" onclick="loadServerFiles()">☁ Server File দেখুন</button> <button type="button" class="abtn gold" onclick="loadStorageStatus()">💾 Storage অবস্থা</button><div id="storagestatus" style="margin-top:12px"></div>
@@ -2419,7 +2395,7 @@ app.innerHTML=`<div class="admin"><aside class="aside"><b>🎨 Tamaddun Design</
 ${tabs.map(t=>`<a href="#/admin/${t[0]}" class="${adminTab==t[0]?'on':''}" onclick="if('${t[0]}'=='add'){adminEdit=null;draftImg=null;draftFile=null;draftUploaded=null}">${t[1]}</a>`).join('')}
 <a href="#/">← View Site</a><a href="#" onclick="sessionStorage.removeItem('td_admin');adminOn=false;vAdmin();return false">Log Out</a></aside>
 <div class="amain">${adminTab!='dash'?backBtn('#/admin/dash'):''}<div class="srvcard srvstatus checking"><div class="srvtop"><span class="srvdot"></span><b class="srvtitle">⏳ Server যাচাই হচ্ছে…</b></div></div>${migrationBannerHTML()}${inner}</div></div>`;
-bindDrops();checkServerStatus();loadAdminData();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();if(adminTab=='settings')loadGgSettings()}
+bindDrops();checkServerStatus();loadAdminData();if(adminTab=='dash')loadDashStats();if(adminTab=='orders')loadServerOrders();if(adminTab=='reviews')loadAdminReviews();}
 function fileInfoHTML(p){
  let f=draftFile?{name:draftFile.name,size:draftFile.size}:p&&p.fileName?{name:p.fileName,size:p.fileSize}
   :p&&(p.fileId||p.githubFileId)?{name:'Server-এ ZIP জমা আছে',size:p.fileSize}:null;
@@ -2585,8 +2561,8 @@ async function loadServerOrders(){
   <td style="white-space:nowrap">${o.status!='completed'?`<button class="abtn green" onclick="serverOrderStatus('${o.orderId}','completed')">✓ Completed</button> `:''}${o.status!='cancelled'?`<button class="abtn red" style="padding:12px;font-size:15px" onclick="cancelServerOrder('${o.orderId}')">❌ Order বাতিল করুন</button>`:'<b style="color:#a33">❌ বাতিল</b>'}</td></tr>`).join('')}</table>`
   :'<p>Server-এ এখনো কোনো order নেই।</p>'}
  catch(e){box.innerHTML='<p style="color:#a33">⚠ '+esc(e.message)+'</p>'}}
-function cancelOrder(no){if(confirm('Order #'+no+' বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে, ডিজিটাল সার্ভিস pending থাকলে সেটাও বাতিল হবে — আর টাকা কাটবে না।'))orderStatus(no,'Cancelled')}
-function cancelServerOrder(orderId){if(confirm('এই order বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে, ডিজিটাল সার্ভিস pending থাকলে সেটাও বাতিল হবে — আর টাকা কাটবে না।'))serverOrderStatus(orderId,'cancelled')}
+function cancelOrder(no){if(confirm('Order #'+no+' বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে।'))orderStatus(no,'Cancelled')}
+function cancelServerOrder(orderId){if(confirm('এই order বাতিল করবেন?\nক্রেতার download অনুমতি বন্ধ হবে।'))serverOrderStatus(orderId,'cancelled')}
 async function serverOrderStatus(orderId,status){
  if(needAdminKey())return;
  try{await serverCall('/admin/order-status',{method:'POST',
@@ -2596,7 +2572,7 @@ async function serverOrderStatus(orderId,status){
   loadServerOrders()}
  catch(e){toast('⚠ '+e.message)}}
 async function orderStatus(no,st){let o=orders.find(x=>x.no==no);if(!o)return;
- if(st=='Cancelled'&&o.status!='Cancelled'&&!confirm('Order #'+no+' বাতিল করবেন? ক্রেতার download অনুমতি বন্ধ হবে, pending ডিজিটাল সার্ভিসও বাতিল হবে।')){vAdmin();return}
+ if(st=='Cancelled'&&o.status!='Cancelled'&&!confirm('Order #'+no+' বাতিল করবেন? ক্রেতার download অনুমতি বন্ধ হবে।')){vAdmin();return}
  let was=o.status;o.status=st;save();vAdmin();
  if(o.serverOrderId&&adminKey())serverCall('/admin/order-status',{method:'POST',
   headers:{'Content-Type':'application/json','X-Admin-Key':adminKey()},
@@ -3261,28 +3237,8 @@ setInterval(()=>{if(document.querySelector('#titems')&&!document.hidden)trendMov
 
 /* --- GGSoma ডিজিটাল সার্ভিস: server থেকে তালিকা (দাম টাকায়, খরচ/key আসে না) --- */
 function ggLocalId(gid,used){let h=0;for(let c of String(gid))h=(h*31+c.charCodeAt(0))>>>0;let id=800000+(h%90000);while(used.has(id))id++;used.add(id);return id}
-async function loadGgsoma(){
- try{let j=await serverCall('/ggsoma/catalog');
-  if(!j.enabled||!Array.isArray(j.products)){GG=[];localStorage.removeItem('td_ggsoma');return}
-  let used=new Set(P.map(p=>p.id));
-  GG=j.products.map(p=>({id:ggLocalId(p.ggsomaId,used),ggsoma:true,ggsomaId:p.ggsomaId,
-   name:p.name,price:p.price,cat:'ডিজিটাল সার্ভিস',ggCat:p.category||'',desc:p.desc||'',
-   img:p.img||'',stock:p.stock,deliveryType:p.deliveryType||'',provider:p.provider||p.category||'',durationDays:p.durationDays,warrantyDays:p.warrantyDays,rating:0}));
-  try{localStorage.td_ggsoma=JSON.stringify(GG)}catch(e){}
-  let menu=document.getElementById('menu');if(menu)menu.innerHTML=menuHTML(location.hash||'#/');
-  let h=location.hash||'#/';
-  if(h=='#/'||h.startsWith('#/shop')||h.startsWith('#/product/8'))route();
- }catch(e){/* catalog না এলে section লুকিয়ে থাকবে, বাকি shop চলবে */}}
-async function loadMyDeliveries(){
- let box=document.getElementById('ggdeliveries');if(!box||!buyerToken())return;
- try{let j=await serverCall('/ggsoma/my-deliveries',{headers:{'Authorization':'Bearer '+buyerToken()}});
-  if(!j.deliveries||!j.deliveries.length){box.innerHTML='';return}
-  box.innerHTML='<h3 style="font-family:\'Baloo Da 2\';color:#11113D;margin:6px 0 10px">💎 ডিজিটাল সার্ভিস Delivery</h3>'
-   +j.deliveries.map(d=>`<div class="ggdeliv"><b>${esc(d.name)}</b> × ${d.qty}<br>${esc(d.statusText)}`
-    +(d.delivery&&d.delivery.length?'<br>'+d.delivery.map(x=>/^https:\/\//.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener" style="color:#075E26;font-weight:700;word-break:break-all">${esc(x)}</a>`:`<code>${esc(x)}</code>`).join('<br>'):'')
-    +'</div>').join('')
-   +'<p style="color:#666">Account/code কারো সঙ্গে share করবেন না। সমস্যা হলে WhatsApp করুন।</p>';
- }catch(e){box.innerHTML=''}}
+async function loadGgsoma(){GG=[];try{localStorage.removeItem('td_ggsoma')}catch(e){}}
+async function loadMyDeliveries(){}
 function ggAdminBox(html){let b=document.getElementById('ggadmin');if(b)b.innerHTML=html}
 async function loadGgSettings(){
  if(!adminKey()){ggAdminBox('<p style="color:#a33">আগে উপরে Server Admin Key বসিয়ে Save করুন।</p>');return}
